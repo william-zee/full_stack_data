@@ -22,7 +22,8 @@ def reserver(
             "date_fin": date_fin
         })
     except ApiError as exc:
-        if exc.status_code == 422:
+        # On intercepte le 422 (validation) ET le 409 (conflit de dates/indisponibilité)
+        if exc.status_code in (422, 409):
             # En cas de refus du backend, on recharge les données pour la vue
             item = api_client.get_item(item_id)
             reservations = api_client.list_reservations(item_id)
@@ -34,7 +35,7 @@ def reserver(
             else:
                 erreurs = [str(exc.detail)]
             
-            # On renvoie un code 422 au navigateur
+            # On renvoie le code d'erreur correspondant au navigateur (422 ou 409)
             return templates.TemplateResponse(
                 request,
                 "items/detail.html",
@@ -44,13 +45,9 @@ def reserver(
                     "erreurs_resa": erreurs,
                     "saisie_resa": {"date_debut": date_debut, "date_fin": date_fin}
                 },
-                status_code=status.HTTP_422_UNPROCESSABLE_ENTITY
+                status_code=exc.status_code # Garde dynamiquement 422 ou 409
             )
-        raise  # Toute autre erreur (500, etc.) est levée au gestionnaire global
-
-    # Succès : redirection 303 avec paramètre de confirmation
-    return RedirectResponse(f"/items/{item_id}?resa=ok", status_code=status.HTTP_303_SEE_OTHER)
-
+        raise  # Toute autre erreur (404, 500) est levée au gestionnaire global
 
 @router.post("/reservations/{reservation_id}")
 def annuler_reservation(

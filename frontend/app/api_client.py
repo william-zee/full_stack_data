@@ -49,7 +49,7 @@ class ApiClient:
 
         return response.json() if response.content else None
 
-    # --- MÉTHODES ITEMS ---
+  
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
         return self._send("GET", "/items", params={"limit": limit})
 
@@ -59,7 +59,7 @@ class ApiClient:
     def create_item(self, data: dict[str, Any]) -> dict[str, Any]:
         return self._send("POST", "/items", json=data)
 
-    # --- MÉTHODES RÉSERVATIONS ---
+
     def list_reservations(self, item_id: int) -> list:
         return self._send("GET", "/reservations", params={"item_id": item_id})
 

@@ -1,0 +1,43 @@
+from typing import Optional, List
+from sqlalchemy.orm import Session
+from app.repositories.item import ItemRepository
+from app.schemas.item import ItemCreate, ItemUpdate
+from app.models.item import Item
+from app.core.exception import NotFoundException
+
+class ItemService:
+    # L'init prend bien le repo et non la session directement, 
+    # car c'est le routeur qui crée le repo et te le passe !
+    def __init__(self, repo: ItemRepository):
+        self.repo = repo
+
+    def get_item(self, item_id: int) -> Item:
+        item = self.repo.get(item_id)
+        if not item:
+            raise NotFoundException(f"L'objet avec l'id {item_id} n'existe pas.")
+        return item
+
+    # On renomme search en q et offset en skip pour correspondre à ton routeur
+    def list_items(self, limit: int = 100, skip: int = 0, q: Optional[str] = None, disponible: Optional[bool] = None) -> List[Item]:
+        return self.repo.list(limit=limit, skip=skip, q=q, disponible=disponible)
+
+    def create_item(self, item_in: ItemCreate) -> Item:
+        # TODO: Séance 5 - Vérifier l'existence du propriétaire
+        # (Il faudra injecter UserRepository dans le __init__ du service)
+
+        # Créer l'objet SQLAlchemy depuis le schéma Pydantic
+        item = Item(**item_in.model_dump())
+
+        # Enregistrer dans PostgreSQL via le repo
+        return self.repo.add(item)
+
+    def update_item(self, item_id: int, item_in: ItemUpdate) -> Item:
+        item = self.get_item(item_id)
+        update_data = item_in.model_dump(exclude_unset=True)
+        for key, value in update_data.items():
+            setattr(item, key, value)
+        return self.repo.update(item)
+
+    def delete_item(self, item_id: int) -> None:
+        item = self.get_item(item_id)
+        self.repo.delete(item)

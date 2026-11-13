@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 # Projet démo — TP séance 1
 
 Ce dossier est le point de départ du [TP de la séance 1](../README.md). Il contient une API
@@ -26,7 +25,6 @@ sauvegarde sans reconstruction de l'image.
 
 
 
-=======
 # Fullstack data application — API, données et pilotage d'agent
 
 Bienvenue dans ce module de dernière année (E5) — cours et TD.
@@ -104,4 +102,3 @@ de la séance 7, l'essentiel de votre application existe.
 
 Suivez [OUTILS.md](OUTILS.md) pour la procédure d'installation détaillée, à faire **avant** le
 premier cours.
->>>>>>> upstream/main

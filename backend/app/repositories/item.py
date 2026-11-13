@@ -1,0 +1,32 @@
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+from typing import Optional, List
+from app.models.item import Item
+
+class ItemRepository:
+    def __init__(self, session: Session):
+        self.session = session
+
+    def get(self, item_id: int) -> Optional[Item]:
+        return self.session.get(Item, item_id)
+
+    # Remplacement de 'search' par 'q' et de 'offset' par 'skip'
+    def list(self, limit: int = 100, skip: int = 0, q: Optional[str] = None, disponible: Optional[bool] = None) -> List[Item]:
+        stmt = select(Item)
+        if q:
+            stmt = stmt.where(Item.titre.ilike(f"%{q}%"))
+        if disponible is not None:
+            stmt = stmt.where(Item.disponible == disponible)
+            
+        # SQLAchemy utilise bien limit() et offset(), on lui passe nos variables limit et skip
+        stmt = stmt.limit(limit).offset(skip)
+        
+        return list(self.session.execute(stmt).scalars().all())
+
+    def add(self, item: Item) -> Item:
+        self.session.add(item)
+        self.session.flush() 
+        return item
+
+    def delete(self, item: Item) -> None:
+        self.session.delete(item)

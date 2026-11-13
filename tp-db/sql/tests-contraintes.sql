@@ -21,8 +21,7 @@ INSERT INTO tags (libelle) VALUES ('bricolage');
 INSERT INTO avis (reservation_id, note, commentaire)
 VALUES (999999, 3, 'Réservation fantôme');
 
--- Test 5 (Bonus) : Deux réservations actives qui se chevauchent sur le même item
--- (doit violer exclude_reservations_chevauchement)
+
 INSERT INTO reservations (item_id, borrower_id, date_debut, date_fin, statut)
 VALUES (1, 1, '2026-12-01', '2026-12-10', 'active');
 

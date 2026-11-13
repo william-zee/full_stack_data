@@ -45,8 +45,10 @@ def create_item(
             "titre": titre,
             "description": desc_val,
             "tarif_jour": tarif_jour,
-            "disponible": disponible
+            "disponible": disponible,
+            "owner_id": 1  
         })
+        
     except ApiError as exc:
         if exc.status_code not in MESSAGES_CREATION:
             raise
@@ -73,6 +75,9 @@ def create_item(
 @router.get("/items/{item_id}", response_class=HTMLResponse)
 def item_detail_page(request: Request, item_id: int) -> HTMLResponse:
     item = api_client.get_item(item_id)
+    
+   
+    # Remplacez "reservations = []" par :
     reservations = api_client.list_reservations(item_id)
     
     return templates.TemplateResponse(

@@ -1,22 +1,36 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict
+from decimal import Decimal
+from typing import Optional
 
-
-class ItemCreate(BaseModel):
-    titre: str = Field(min_length=3, max_length=120)
-    description: str | None = Field(default=None, max_length=1000)
-    tarif_jour: float = Field(gt=0)
+class ItemBase(BaseModel):
+    titre: str
+    description: Optional[str] = None
+    tarif_jour: Decimal
     disponible: bool = True
 
+class ItemCreate(ItemBase):
+    owner_id: int
+
+class ItemUpdate(BaseModel):
+    titre: Optional[str] = None
+    description: Optional[str] = None
+    tarif_jour: Optional[Decimal] = None
+    disponible: Optional[bool] = None
+
+class ItemRead(ItemBase):
+    id: int
+    owner_id: int
+
+    model_config = ConfigDict(from_attributes=True)
+from pydantic import BaseModel
+from decimal import Decimal
+from app.schemas.user import OwnerRead  
 
 class ItemRead(BaseModel):
     id: int
     titre: str
-    description: str | None
-    tarif_jour: float
-    disponible: bool
+    tarif_jour: Decimal  
+    owner: OwnerRead 
 
-class ItemUpdate(BaseModel):
-    titre: str | None = Field(default=None, min_length=3, max_length=120)
-    description: str | None = Field(default=None, max_length=1000)
-    tarif_jour: float | None = Field(default=None, gt=0)
-    disponible: bool | None = None
+    class Config:
+        from_attributes = True
