@@ -53,6 +53,7 @@ def reserver(
     except ApiError as exc:
         if exc.status_code in (422, 409):
             item = api_client.get_item(item_id)
+            reputation = api_client.get_item_reputation(item_id)
             reservations = api_client.list_reservations(item_id, token=token) if token else []
 
             if isinstance(exc.detail, list):
@@ -65,6 +66,7 @@ def reserver(
                 "items/detail.html",
                 {
                     "item": item,
+                    "reputation": reputation,
                     "reservations": reservations,
                     "erreurs_resa": erreurs,
                     "saisie_resa": {"date_debut": date_debut, "date_fin": date_fin},

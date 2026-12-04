@@ -48,6 +48,7 @@ class ReviewsFlowTests(unittest.TestCase):
             patch.object(
                 api_client, "list_reservations", return_value=[self.reservation]
             ),
+            patch.object(api_client, "create_reservation"),
             patch.object(api_client, "get_avis"),
             patch.object(api_client, "close_reservation"),
             patch.object(api_client, "create_avis"),
@@ -57,6 +58,7 @@ class ReviewsFlowTests(unittest.TestCase):
             self.get_item,
             self.get_reputation,
             self.list_reservations,
+            self.create_reservation,
             self.get_avis,
             self.close,
             self.create_avis,
@@ -87,6 +89,15 @@ class ReviewsFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("Aucune réputation établie", response.text)
         self.assertNotIn("/ 5</strong>", response.text)
+
+    def test_detail_page_renders_when_reputation_is_missing(self) -> None:
+        with patch(
+            "app.routers.items.get_item_detail_context",
+            return_value={"item": self.item, "reservations": []},
+        ):
+            response = self.client.get("/items/7")
+
+        self.assertEqual(response.status_code, 200)
 
     def test_owner_sees_close_button_for_active_reservation(self) -> None:
         self.reservation["statut"] = "active"
@@ -159,6 +170,21 @@ class ReviewsFlowTests(unittest.TestCase):
         self.assertEqual(response.status_code, 303)
         self.assertEqual(response.headers["location"], "/items/7?cloture=ok")
         self.close.assert_called_once_with(23, token=token)
+
+    def test_reservation_validation_error_renders_reputation(self) -> None:
+        token = display_token(20)
+        self.client.cookies.set("access_token", token)
+        self.create_reservation.side_effect = ApiError(422, "Dates invalides")
+
+        response = self.client.post(
+            "/items/7/reservations",
+            data={"date_debut": "2026-11-01", "date_fin": "2026-11-02"},
+        )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertIn("4.2 / 5", response.text)
+        self.assertIn("4 avis", response.text)
+        self.get_reputation.assert_called_once_with(7)
 
     def test_action_errors_are_shown_to_the_user(self) -> None:
         self.client.cookies.set("access_token", display_token(20))

@@ -18,10 +18,12 @@
 
     <section class="reputation" aria-label="Réputation du prêteur">
         <h2>Réputation du prêteur</h2>
-        {% if reputation.moyenne is none %}
-            <p>Aucune réputation établie</p>
-        {% else %}
-            <p><strong>{{ "%.1f"|format(reputation.moyenne) }} / 5</strong> — {{ reputation.nombre }} avis</p>
+        {% if reputation is defined and reputation is not none %}
+            {% if reputation.moyenne is none %}
+                <p>Aucune réputation établie</p>
+            {% else %}
+                <p><strong>{{ "%.1f"|format(reputation.moyenne) }} / 5</strong> — {{ reputation.nombre }} avis</p>
+            {% endif %}
         {% endif %}
     </section>
 
