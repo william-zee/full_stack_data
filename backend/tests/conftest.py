@@ -11,6 +11,7 @@ from app.core.config import settings
 from app.core.security import create_access_token, hash_password
 from app.models.base import Base  
 from app.main import app
+from app.models.avis import Avis  # noqa: F401
 from app.models.item import Item  # noqa: F401 - enregistre la table dans Base.metadata
 from app.models.reservation import Reservation  # noqa: F401
 from app.models.user import User

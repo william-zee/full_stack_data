@@ -20,3 +20,10 @@ class Reservation(Base):
     # Relations
     item = relationship("Item", back_populates="reservations")
     borrower = relationship("User", back_populates="reservations")
+    avis = relationship(
+        "Avis",
+        back_populates="reservation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
