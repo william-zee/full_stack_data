@@ -54,6 +54,7 @@ services:
     environment:
       - API_BASE_URL=http://backend:8000
       - PYTHONPATH=/code
+      - COOKIE_SECURE=false
     depends_on:
       - backend
     volumes:

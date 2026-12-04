@@ -1,41 +1,42 @@
+# frontend/app/routers/reservations.py
 from typing import Annotated
 from fastapi import APIRouter, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
-from fastapi.templating import Jinja2Templates
 
 from app.api_client import ApiError, api_client
+from app.deps import AccessToken
+from app.templating import templates
 
 router = APIRouter()
-templates = Jinja2Templates(directory="app/templates")
+
 
 @router.post("/items/{item_id}/reservations", response_class=HTMLResponse)
 def reserver(
     request: Request,
     item_id: int,
+    token: AccessToken,
     date_debut: Annotated[str, Form()],
-    date_fin: Annotated[str, Form()]
+    date_fin: Annotated[str, Form()],
 ) -> Response:
     try:
-        api_client.create_reservation({
-            "item_id": item_id,
-            "date_debut": date_debut,
-            "date_fin": date_fin
-        })
+        api_client.create_reservation(
+            {
+                "item_id": item_id,
+                "date_debut": date_debut,
+                "date_fin": date_fin,
+            },
+            token=token,
+        )
     except ApiError as exc:
-        # On intercepte le 422 (validation) ET le 409 (conflit de dates/indisponibilité)
         if exc.status_code in (422, 409):
-            # En cas de refus du backend, on recharge les données pour la vue
             item = api_client.get_item(item_id)
-            reservations = api_client.list_reservations(item_id)
-            
-            # Extraction propre des messages d'erreur depuis le JSON du backend
-            erreurs = []
+            reservations = api_client.list_reservations(item_id, token=token) if token else []
+
             if isinstance(exc.detail, list):
                 erreurs = [err.get("msg", str(err)) for err in exc.detail]
             else:
                 erreurs = [str(exc.detail)]
-            
-            # On renvoie le code d'erreur correspondant au navigateur (422 ou 409)
+
             return templates.TemplateResponse(
                 request,
                 "items/detail.html",
@@ -43,27 +44,36 @@ def reserver(
                     "item": item,
                     "reservations": reservations,
                     "erreurs_resa": erreurs,
-                    "saisie_resa": {"date_debut": date_debut, "date_fin": date_fin}
+                    "saisie_resa": {"date_debut": date_debut, "date_fin": date_fin},
                 },
-                status_code=exc.status_code # Garde dynamiquement 422 ou 409
+                status_code=exc.status_code,
             )
-        raise  # Toute autre erreur (404, 500) est levée au gestionnaire global
+        raise
+
+    return RedirectResponse(f"/items/{item_id}?resa=ok", status_code=status.HTTP_303_SEE_OTHER)
+
 
 @router.post("/reservations/{reservation_id}")
 def annuler_reservation(
     request: Request,
     reservation_id: int,
+    token: AccessToken,
     item_id: Annotated[int, Form()],
-    statut: Annotated[str, Form()]
+    statut: Annotated[str, Form()],
 ) -> Response:
     """Traduit la soumission POST du HTML en une requête PATCH pour l'API."""
     if statut == "annulee":
         try:
-            api_client.cancel_reservation(reservation_id)
+            api_client.cancel_reservation(reservation_id, token=token)
         except ApiError as exc:
             if exc.status_code == 409:
-                # La réservation était déjà annulée. Redirection sans page d'erreur.
-                return RedirectResponse(f"/items/{item_id}?erreur=409", status_code=status.HTTP_303_SEE_OTHER)
+                return RedirectResponse(
+                    f"/items/{item_id}?erreur=409",
+                    status_code=status.HTTP_303_SEE_OTHER,
+                )
             raise
-    
-    return RedirectResponse(f"/items/{item_id}?annulation=ok", status_code=status.HTTP_303_SEE_OTHER)
+
+    return RedirectResponse(
+        f"/items/{item_id}?annulation=ok",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )

@@ -13,7 +13,7 @@ class ReservationCreate(BaseModel):
             raise ValueError("date_fin doit être postérieure à date_debut")
         return self
 
-# Ajout du schéma pour le PATCH (Annulation)
+
 class ReservationUpdate(BaseModel):
     statut: Literal["annulee"]
 

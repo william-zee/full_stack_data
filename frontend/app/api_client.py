@@ -1,4 +1,4 @@
-# app/api_client.py
+# frontend/app/api_client.py
 import os
 from typing import Any
 
@@ -34,9 +34,15 @@ class ApiClient:
     def __init__(self, base_url: str, timeout: float = 10) -> None:
         self._http = httpx.Client(base_url=base_url, timeout=timeout)
 
-    def _send(self, method: str, url: str, **kwargs: Any) -> Any:
+    def _auth_headers(self, token: str | None) -> dict[str, str]:
+        if not token:
+            return {}
+        return {"Authorization": f"Bearer {token}"}
+
+    def _send(self, method: str, url: str, token: str | None = None, **kwargs: Any) -> Any:
+        headers = {**self._auth_headers(token), **kwargs.pop("headers", {})}
         try:
-            response = self._http.request(method, url, **kwargs)
+            response = self._http.request(method, url, headers=headers, **kwargs)
         except httpx.RequestError as exc:
             raise ApiError(503, "Le service est momentanément indisponible.") from exc
 
@@ -49,25 +55,49 @@ class ApiClient:
 
         return response.json() if response.content else None
 
-  
+    # --- Authentification ---
+
+    def register(self, email: str, password: str, display_name: str) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            "/auth/register",
+            json={"email": email, "password": password, "display_name": display_name},
+        )
+
+    def login(self, email: str, password: str) -> dict[str, Any]:
+        # OAuth2PasswordRequestForm côté backend attend des données form-urlencoded (username + password)
+        return self._send(
+            "POST",
+            "/auth/login",
+            data={"username": email, "password": password},
+        )
+
+
+
     def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
         return self._send("GET", "/items", params={"limit": limit})
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
 
-    def create_item(self, data: dict[str, Any]) -> dict[str, Any]:
-        return self._send("POST", "/items", json=data)
+    def create_item(self, data: dict[str, Any], token: str | None = None) -> dict[str, Any]:
+        return self._send("POST", "/items", token=token, json=data)
 
+    # --- Réservations ---
 
-    def list_reservations(self, item_id: int) -> list:
-        return self._send("GET", "/reservations", params={"item_id": item_id})
+    def list_reservations(self, item_id: int, token: str | None = None) -> list[dict[str, Any]]:
+        return self._send("GET", "/reservations", token=token, params={"item_id": item_id})
 
-    def create_reservation(self, payload: dict) -> dict:
-        return self._send("POST", "/reservations", json=payload)
+    def create_reservation(self, payload: dict[str, Any], token: str | None = None) -> dict[str, Any]:
+        return self._send("POST", "/reservations", token=token, json=payload)
 
-    def cancel_reservation(self, reservation_id: int) -> dict:
-        return self._send("PATCH", f"/reservations/{reservation_id}", json={"statut": "annulee"})
+    def cancel_reservation(self, reservation_id: int, token: str | None = None) -> dict[str, Any]:
+        return self._send(
+            "PATCH",
+            f"/reservations/{reservation_id}",
+            token=token,
+            json={"statut": "annulee"},
+        )
 
 
 api_client = ApiClient(base_url=os.environ["API_BASE_URL"])

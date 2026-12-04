@@ -1,9 +1,7 @@
 from fastapi.testclient import TestClient
-from conftest import Storage
 
 
-
-def test_creer_un_item_nominal(client: TestClient) -> None:
+def test_creer_un_item_nominal(client_alice: TestClient) -> None:
     payload = {
         "titre": "Marteau",
         "description": "Un marteau standard",
@@ -11,12 +9,11 @@ def test_creer_un_item_nominal(client: TestClient) -> None:
         "disponible": True,
     }
 
-    response = client.post("/items", json=payload)
+    response = client_alice.post("/items", json=payload)
 
     assert response.status_code == 201
-    assert response.json()["id"] == 1
+    assert isinstance(response.json()["id"], int)
     assert response.json()["titre"] == "Marteau"
-
 # def test_lister_avec_skip_saute_les_premiers(client: TestClient, storage: Storage) -> None:
 #     # Given : cinquante items, insérés sans passer par cinquante requêtes HTTP.
 #     for i in range(1, 51):

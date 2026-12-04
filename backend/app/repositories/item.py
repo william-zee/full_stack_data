@@ -1,3 +1,4 @@
+from app.models import item
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 from typing import Optional, List
@@ -30,3 +31,7 @@ class ItemRepository:
 
     def delete(self, item: Item) -> None:
         self.session.delete(item)
+    def update(self, item: Item) -> Item:
+        self.session.commit()
+        self.session.refresh(item)
+        return item

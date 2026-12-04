@@ -9,8 +9,7 @@ class ItemBase(BaseModel):
     disponible: bool = True
 
 class ItemCreate(ItemBase):
-    owner_id: int
-
+    pass
 class ItemUpdate(BaseModel):
     titre: Optional[str] = None
     description: Optional[str] = None

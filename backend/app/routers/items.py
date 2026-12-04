@@ -25,19 +25,47 @@ def list_items(
 ):
     return service.list_items(q=q, disponible=disponible, skip=skip, limit=limit)
 
-@router.post("", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
-def create_item(payload: ItemCreate, service: ItemService = Depends(get_item_service)):
-    return service.create_item(payload)
+# @router.post("", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
+# def create_item(payload: ItemCreate, service: ItemService = Depends(get_item_service)):
+#     return service.create_item(payload)
 
 @router.get("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
 def get_item(item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
     return service.get_item(item_id)
 
-@router.patch("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
-def update_item(payload: ItemUpdate, item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
-    return service.update_item(item_id, payload)
+# @router.patch("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
+# def update_item(payload: ItemUpdate, item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
+#     return service.update_item(item_id, payload)
 
-@router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_item(item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
-    service.delete_item(item_id)
-    return Response(status_code=status.HTTP_204_NO_CONTENT)
+# @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
+# def delete_item(item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
+#     service.delete_item(item_id)
+#     return Response(status_code=status.HTTP_204_NO_CONTENT)
+from app.api.deps import CurrentUser
+
+# GET /items et GET /items/{item_id} restent inchangés (publics)
+
+@router.post("", response_model=ItemRead, status_code=201)
+def create_item(
+    data: ItemCreate,
+    current_user: CurrentUser,
+    service: ItemService = Depends(get_item_service),
+):
+    return service.create_item(item_in=data, owner_id=current_user.id)
+
+@router.patch("/{item_id}", response_model=ItemRead)  
+def update_item(
+    item_id: int,
+    data: ItemUpdate,
+    current_user: CurrentUser,
+    service: ItemService = Depends(get_item_service),
+):
+    return service.update_item(item_id=item_id, item_in=data, current_user_id=current_user.id)
+
+@router.delete("/{item_id}", status_code=204)
+def delete_item(
+    item_id: int,
+    current_user: CurrentUser,
+    service: ItemService = Depends(get_item_service),
+):
+    service.delete_item(item_id=item_id, current_user_id=current_user.id)
