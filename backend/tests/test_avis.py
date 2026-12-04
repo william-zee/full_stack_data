@@ -79,6 +79,30 @@ def test_ac_02_1_emprunteur_depose_avis_apres_cloture(
     assert db_session.get(Avis, avis["id"]) is not None
 
 
+def test_avis_existant_est_lisible_uniquement_par_emprunteur(
+    client_bob: TestClient,
+    client_alice: TestClient,
+    reservation_active: dict[str, Any],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+    url = f"/reservations/{reservation.id}/avis"
+
+    assert client_bob.get(url).status_code == 404
+    assert client_alice.get(url).status_code == 403
+
+    creation = client_bob.post(url, json={"note": 4, "commentaire": "Très bien"})
+    assert creation.status_code == 201
+
+    lecture = client_bob.get(url)
+    assert lecture.status_code == 200
+    assert lecture.json()["id"] == creation.json()["id"]
+    assert lecture.json()["commentaire"] == "Très bien"
+    assert client_alice.get(url).status_code == 403
+
+
 def test_ac_02_1_avis_ne_peut_pas_etre_modifie_ou_supprime(
     client_bob: TestClient,
     reservation_active: dict[str, Any],

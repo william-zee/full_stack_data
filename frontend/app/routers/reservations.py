@@ -1,13 +1,36 @@
 # frontend/app/routers/reservations.py
 from typing import Annotated
+
 from fastapi import APIRouter, Form, Request, status
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
 from app.deps import AccessToken
+from app.routers.items import MESSAGES_ACTION, get_item_detail_context
 from app.templating import templates
 
 router = APIRouter()
+
+
+def render_action_error(
+    request: Request,
+    item_id: int,
+    token: str | None,
+    status_code: int,
+    saisie_avis: dict[str, str | None] | None = None,
+) -> Response:
+    context = get_item_detail_context(item_id, token if status_code != 401 else None)
+    context["erreur_action"] = MESSAGES_ACTION[status_code]
+    context["saisie_avis"] = saisie_avis
+    response = templates.TemplateResponse(
+        request,
+        "items/detail.html",
+        context,
+        status_code=status_code,
+    )
+    if status_code == 401:
+        response.delete_cookie(key="access_token", path="/")
+    return response
 
 
 @router.post("/items/{item_id}/reservations", response_class=HTMLResponse)
@@ -75,5 +98,64 @@ def annuler_reservation(
 
     return RedirectResponse(
         f"/items/{item_id}?annulation=ok",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/reservations/{reservation_id}/cloturer", response_class=HTMLResponse)
+def cloturer_reservation(
+    request: Request,
+    reservation_id: int,
+    token: AccessToken,
+    item_id: Annotated[int, Form()],
+) -> Response:
+    try:
+        api_client.close_reservation(reservation_id, token=token)
+    except ApiError as exc:
+        if exc.status_code in MESSAGES_ACTION:
+            return render_action_error(request, item_id, token, exc.status_code)
+        raise
+
+    return RedirectResponse(
+        f"/items/{item_id}?cloture=ok",
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/reservations/{reservation_id}/avis", response_class=HTMLResponse)
+def deposer_avis(
+    request: Request,
+    reservation_id: int,
+    token: AccessToken,
+    item_id: Annotated[int, Form()],
+    note: Annotated[str | None, Form()] = None,
+    commentaire: Annotated[str, Form()] = "",
+) -> Response:
+    try:
+        note_value: int | str | None = None
+        if note is not None:
+            try:
+                note_value = int(note)
+            except ValueError:
+                note_value = note
+        api_client.create_avis(
+            reservation_id,
+            note=note_value,
+            commentaire=commentaire.strip(),
+            token=token,
+        )
+    except ApiError as exc:
+        if exc.status_code in MESSAGES_ACTION:
+            return render_action_error(
+                request,
+                item_id,
+                token,
+                exc.status_code,
+                {"note": note, "commentaire": commentaire},
+            )
+        raise
+
+    return RedirectResponse(
+        f"/items/{item_id}?avis=ok",
         status_code=status.HTTP_303_SEE_OTHER,
     )

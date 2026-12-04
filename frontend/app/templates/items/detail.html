@@ -16,6 +16,15 @@
         {{ "Disponible" if item.disponible else "Indisponible" }}
     </p>
 
+    <section class="reputation" aria-label="Réputation du prêteur">
+        <h2>Réputation du prêteur</h2>
+        {% if reputation.moyenne is none %}
+            <p>Aucune réputation établie</p>
+        {% else %}
+            <p><strong>{{ "%.1f"|format(reputation.moyenne) }} / 5</strong> — {{ reputation.nombre }} avis</p>
+        {% endif %}
+    </section>
+
     <hr>
 
     <h2>Réservations</h2>
@@ -27,8 +36,17 @@
     {% if request.query_params.get("annulation") == "ok" %}
         <p class="alerte alerte-succes">La réservation a bien été annulée.</p>
     {% endif %}
+    {% if request.query_params.get("cloture") == "ok" %}
+        <p class="alerte alerte-succes">Le prêt a bien été clôturé.</p>
+    {% endif %}
+    {% if request.query_params.get("avis") == "ok" %}
+        <p class="alerte alerte-succes">Votre avis a bien été enregistré.</p>
+    {% endif %}
     {% if request.query_params.get("erreur") == "409" %}
         <p class="alerte alerte-erreur">Cette réservation est déjà annulée.</p>
+    {% endif %}
+    {% if erreur_action %}
+        <p class="alerte alerte-erreur">{{ erreur_action }}</p>
     {% endif %}
 
     <!-- Liste des réservations existantes -->
@@ -37,13 +55,42 @@
         <li>
             Du {{ resa.date_debut }} au {{ resa.date_fin }} — Statut : {{ resa.statut }}
             
-            <!-- Le bouton Annuler n'est affiché que si la réservation n'est pas déjà annulée -->
-            {% if resa.statut != "annulee" %}
+            {% if resa.statut == "active" %}
                 <form method="post" action="/reservations/{{ resa.id }}" style="display:inline;">
-                    <!-- Champs cachés pour le statut et la redirection -->
                     <input type="hidden" name="statut" value="annulee">
                     <input type="hidden" name="item_id" value="{{ item.id }}">
                     <button type="submit">Annuler</button>
+                </form>
+            {% endif %}
+            {% if resa.peut_cloturer %}
+                <form method="post" action="/reservations/{{ resa.id }}/cloturer" class="form-action">
+                    <input type="hidden" name="item_id" value="{{ item.id }}">
+                    <button type="submit">Clôturer</button>
+                </form>
+            {% endif %}
+            {% if resa.avis %}
+                <div class="avis-publie">
+                    <strong>Votre avis : {{ resa.avis.note }} / 5</strong>
+                    {% if resa.avis.commentaire %}
+                        <p>{{ resa.avis.commentaire }}</p>
+                    {% endif %}
+                </div>
+            {% elif resa.peut_deposer_avis %}
+                <form method="post" action="/reservations/{{ resa.id }}/avis" class="form-avis">
+                    <input type="hidden" name="item_id" value="{{ item.id }}">
+                    <label for="note-{{ resa.id }}">Votre note :</label>
+                    <select id="note-{{ resa.id }}" name="note" required>
+                        <option value="">Choisir une note</option>
+                        {% for valeur in range(1, 6) %}
+                            <option value="{{ valeur }}"
+                                {% if saisie_avis and saisie_avis.note == valeur|string %}selected{% endif %}>
+                                {{ valeur }} / 5
+                            </option>
+                        {% endfor %}
+                    </select>
+                    <label for="commentaire-{{ resa.id }}">Commentaire (facultatif) :</label>
+                    <textarea id="commentaire-{{ resa.id }}" name="commentaire" rows="3">{{ saisie_avis.commentaire if saisie_avis else '' }}</textarea>
+                    <button type="submit">Déposer mon avis</button>
                 </form>
             {% endif %}
         </li>

@@ -1,10 +1,10 @@
 # frontend/app/routers/items.py
-from typing import Annotated
+from typing import Annotated, Any
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
 from app.api_client import ApiError, api_client
-from app.deps import AccessToken
+from app.deps import AccessToken, get_user_id_from_token
 from app.templating import templates
 
 router = APIRouter()
@@ -12,6 +12,48 @@ router = APIRouter()
 MESSAGES_CREATION = {
     422: "Les données saisies ne sont pas valides.",
 }
+
+MESSAGES_ACTION = {
+    401: "Votre session a expiré ou vous devez vous connecter pour effectuer cette action.",
+    403: "Vous n'avez pas l'autorisation d'effectuer cette action.",
+    404: "Cette réservation n'existe plus.",
+    409: "Cette action n'est plus possible pour l'état actuel de la réservation.",
+    422: "Les données saisies ne sont pas valides. Choisissez une note entière de 1 à 5.",
+}
+
+
+def get_item_detail_context(
+    item_id: int, token: str | None
+) -> dict[str, Any]:
+    item = api_client.get_item(item_id)
+    reputation = api_client.get_item_reputation(item_id)
+    reservations = api_client.list_reservations(item_id, token=token) if token else []
+    user_id = get_user_id_from_token(token)
+
+    for reservation in reservations:
+        reservation["peut_cloturer"] = (
+            reservation["statut"] == "active"
+            and user_id is not None
+            and item["owner_id"] == user_id
+        )
+        reservation["peut_deposer_avis"] = False
+        reservation["avis"] = None
+
+        if token and reservation["statut"] == "terminee":
+            try:
+                reservation["avis"] = api_client.get_avis(reservation["id"], token=token)
+                reservation["peut_deposer_avis"] = True
+            except ApiError as exc:
+                if exc.status_code == 404:
+                    reservation["peut_deposer_avis"] = True
+                elif exc.status_code != 403:
+                    raise
+
+    return {
+        "item": item,
+        "reputation": reputation,
+        "reservations": reservations,
+    }
 
 
 @router.get("/items", response_class=HTMLResponse)
@@ -72,14 +114,8 @@ def create_item(
 
 @router.get("/items/{item_id}", response_class=HTMLResponse)
 def item_detail_page(request: Request, item_id: int, token: AccessToken) -> HTMLResponse:
-    item = api_client.get_item(item_id)
-    reservations = api_client.list_reservations(item_id, token=token) if token else []
-
     return templates.TemplateResponse(
         request,
         "items/detail.html",
-        {
-            "item": item,
-            "reservations": reservations,
-        },
+        get_item_detail_context(item_id, token),
     )

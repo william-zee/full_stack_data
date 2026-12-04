@@ -99,5 +99,36 @@ class ApiClient:
             json={"statut": "annulee"},
         )
 
+    def close_reservation(self, reservation_id: int, token: str | None = None) -> dict[str, Any]:
+        return self._send(
+            "PATCH",
+            f"/reservations/{reservation_id}/cloturer",
+            token=token,
+        )
+
+    def create_avis(
+        self,
+        reservation_id: int,
+        note: int | str | None,
+        commentaire: str,
+        token: str | None = None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+            json={"note": note, "commentaire": commentaire or None},
+        )
+
+    def get_avis(self, reservation_id: int, token: str | None = None) -> dict[str, Any]:
+        return self._send(
+            "GET",
+            f"/reservations/{reservation_id}/avis",
+            token=token,
+        )
+
+    def get_item_reputation(self, item_id: int) -> dict[str, Any]:
+        return self._send("GET", f"/items/{item_id}/reputation")
+
 
 api_client = ApiClient(base_url=os.environ["API_BASE_URL"])

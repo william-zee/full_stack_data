@@ -35,3 +35,15 @@ def create_avis(
         current_user_id=current_user.id,
         data=payload,
     )
+
+
+@router.get("", response_model=AvisRead, status_code=status.HTTP_200_OK)
+def get_reservation_avis(
+    current_user: CurrentUser,
+    reservation_id: int = Path(ge=1),
+    service: AvisService = Depends(get_avis_service),
+):
+    return service.get_reservation_avis(
+        reservation_id=reservation_id,
+        current_user_id=current_user.id,
+    )

@@ -69,3 +69,21 @@ class AvisService:
             note=data.note,
             commentaire=data.commentaire,
         )
+
+    def get_reservation_avis(self, reservation_id: int, current_user_id: int):
+        reservation = self.reservation_repo.get(reservation_id)
+        if reservation is None:
+            raise NotFoundException("Réservation introuvable.")
+
+        if reservation.borrower_id != current_user_id:
+            raise ForbiddenException(
+                "Seul l'emprunteur de la réservation peut consulter son avis."
+            )
+
+        if reservation.statut != "terminee":
+            raise ConflictException("Un avis n'est disponible que pour un prêt terminé.")
+
+        avis = self.avis_repo.get_by_reservation_id(reservation_id)
+        if avis is None:
+            raise NotFoundException("Aucun avis n'a encore été déposé.")
+        return avis

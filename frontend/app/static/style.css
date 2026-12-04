@@ -59,3 +59,30 @@ button {
 .alerte        { padding: 0.75rem; border-radius: 4px; }
 .alerte-erreur { background: #fee2e2; color: #991b1b; }
 .alerte-succes { background: #dcfce7; color: #166534; }
+
+.reputation {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--couleur-bordure);
+  border-radius: 6px;
+}
+
+.reputation h2 {
+  margin-top: 0;
+}
+
+.form-action,
+.form-avis {
+  margin-top: 0.75rem;
+}
+
+.form-avis textarea,
+.form-avis select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.5rem;
+}
+
+.avis-publie {
+  margin-top: 0.75rem;
+}
