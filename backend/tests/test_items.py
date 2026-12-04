@@ -1,4 +1,13 @@
+from datetime import date
+
 from fastapi.testclient import TestClient
+from sqlalchemy import event
+from sqlalchemy.orm import Session
+
+from app.models.avis import Avis
+from app.models.item import Item
+from app.models.reservation import Reservation
+from app.models.user import User
 
 
 def test_creer_un_item_nominal(client_alice: TestClient) -> None:
@@ -14,6 +23,136 @@ def test_creer_un_item_nominal(client_alice: TestClient) -> None:
     assert response.status_code == 201
     assert isinstance(response.json()["id"], int)
     assert response.json()["titre"] == "Marteau"
+
+
+def test_ac_03_1_reputation_publique_avec_plusieurs_avis(
+    client: TestClient,
+    item_velo: dict[str, int],
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    second_reservation = Reservation(
+        item_id=item_velo["id"],
+        borrower_id=reservation.borrower_id,
+        date_debut=date(2026, 12, 1),
+        date_fin=date(2026, 12, 2),
+        statut="terminee",
+    )
+    db_session.add(second_reservation)
+    db_session.flush()
+    db_session.add_all(
+        [
+            Avis(reservation_id=reservation_active["id"], note=4),
+            Avis(reservation_id=second_reservation.id, note=5),
+        ]
+    )
+    db_session.flush()
+
+    response = client.get(f"/items/{item_velo['id']}/reputation")
+    assert response.status_code == 200
+    assert response.json() == {"moyenne": 4.5, "nombre": 2}
+
+    detail = client.get(f"/items/{item_velo['id']}")
+    assert detail.status_code == 200
+    assert detail.json()["moyenne"] == 4.5
+    assert detail.json()["nombre"] == 2
+
+    listing = client.get("/items")
+    assert listing.status_code == 200
+    listed_item = next(
+        item for item in listing.json() if item["id"] == item_velo["id"]
+    )
+    assert listed_item["moyenne"] == 4.5
+    assert listed_item["nombre"] == 2
+
+
+def test_ac_03_1_reputation_disponible_aux_visiteurs_et_utilisateurs(
+    client: TestClient,
+    client_alice: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    url = f"/items/{item_velo['id']}/reputation"
+
+    assert client.get(url).status_code == 200
+    assert client_alice.get(url).status_code == 200
+
+
+def test_ac_03_1_liste_annonces_agregee_sans_requete_n_plus_un(
+    client: TestClient,
+    item_velo: dict[str, int],
+    alice: User,
+    bob: User,
+    charlie: User,
+    db_session: Session,
+) -> None:
+    for index, owner in enumerate((alice, bob, charlie)):
+        db_session.add(
+            Item(
+                owner_id=owner.id,
+                titre=f"Objet {index}",
+                tarif_jour=1,
+                disponible=True,
+            )
+        )
+    db_session.flush()
+
+    aggregate_queries: list[str] = []
+    select_queries: list[str] = []
+
+    def record_aggregate(
+        connection: object,
+        cursor: object,
+        statement: str,
+        parameters: object,
+        context: object,
+        executemany: bool,
+    ) -> None:
+        if statement.lstrip().lower().startswith("select"):
+            select_queries.append(statement)
+        if "avg(" in statement.lower() and "count(" in statement.lower():
+            aggregate_queries.append(statement)
+
+    connection = db_session.get_bind()
+    event.listen(connection, "before_cursor_execute", record_aggregate)
+    try:
+        response = client.get("/items")
+    finally:
+        event.remove(connection, "before_cursor_execute", record_aggregate)
+
+    assert response.status_code == 200
+    assert len(response.json()) >= 4
+    assert len(select_queries) == 3
+    assert len(aggregate_queries) == 1
+
+
+def test_ac_03_2_preteur_sans_avis_retourne_aucune_moyenne(
+    client: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    reputation = client.get(f"/items/{item_velo['id']}/reputation")
+    assert reputation.status_code == 200
+    assert reputation.json() == {"moyenne": None, "nombre": 0}
+
+    detail = client.get(f"/items/{item_velo['id']}")
+    assert detail.json()["moyenne"] is None
+    assert detail.json()["nombre"] == 0
+
+    listing = client.get("/items")
+    listed_item = next(
+        item for item in listing.json() if item["id"] == item_velo["id"]
+    )
+    assert listed_item["moyenne"] is None
+    assert listed_item["nombre"] == 0
+
+
+def test_ac_03_3_annonce_inexistante_retourne_404(
+    client: TestClient,
+) -> None:
+    response = client.get("/items/999999/reputation")
+
+    assert response.status_code == 404
 # def test_lister_avec_skip_saute_les_premiers(client: TestClient, storage: Storage) -> None:
 #     # Given : cinquante items, insérés sans passer par cinquante requêtes HTTP.
 #     for i in range(1, 51):

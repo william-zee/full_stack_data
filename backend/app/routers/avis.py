@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from app.api.deps import CurrentUser, get_current_user, get_db
 from app.repositories.avis import AvisRepository
+from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
 from app.schemas.avis import AvisCreate, AvisRead
 from app.services.avis import AvisService
@@ -18,6 +19,7 @@ def get_avis_service(db: Session = Depends(get_db)) -> AvisService:
     return AvisService(
         AvisRepository(db),
         ReservationRepository(db),
+        ItemRepository(db),
     )
 
 

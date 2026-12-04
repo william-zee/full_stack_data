@@ -4,15 +4,29 @@ from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 
 # ATTENTION: Adapte l'import de get_db selon ton projet (ex: app.core.database ou app.api.dependencies)
 from app.api.deps import get_db
+from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
+from app.repositories.reservation import ReservationRepository
+from app.schemas.avis import ReputationRead
+from app.services.avis import AvisService
 from app.services.item import ItemService
 
 router = APIRouter(prefix="/items", tags=["items"])
 
 
-def get_item_service(db: Session = Depends(get_db)) -> ItemService:
-    repo = ItemRepository(db)
-    return ItemService(repo)
+def get_avis_service(db: Session = Depends(get_db)) -> AvisService:
+    return AvisService(
+        AvisRepository(db),
+        ReservationRepository(db),
+        ItemRepository(db),
+    )
+
+
+def get_item_service(
+    db: Session = Depends(get_db),
+    avis_service: AvisService = Depends(get_avis_service),
+) -> ItemService:
+    return ItemService(ItemRepository(db), avis_service)
     
 
 @router.get("", response_model=list[ItemRead], status_code=status.HTTP_200_OK)
@@ -32,6 +46,18 @@ def list_items(
 @router.get("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
 def get_item(item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
     return service.get_item(item_id)
+
+
+@router.get(
+    "/{item_id}/reputation",
+    response_model=ReputationRead,
+    status_code=status.HTTP_200_OK,
+)
+def get_item_reputation(
+    item_id: int = Path(ge=1),
+    service: AvisService = Depends(get_avis_service),
+):
+    return service.get_item_reputation(item_id)
 
 # @router.patch("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
 # def update_item(payload: ItemUpdate, item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):

@@ -1,7 +1,8 @@
 from app.core.exception import ConflictException, ForbiddenException, NotFoundException
 from app.repositories.avis import AvisRepository
+from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
-from app.schemas.avis import AvisCreate
+from app.schemas.avis import AvisCreate, ReputationRead
 
 
 class AvisService:
@@ -9,9 +10,34 @@ class AvisService:
         self,
         avis_repo: AvisRepository,
         reservation_repo: ReservationRepository,
+        item_repo: ItemRepository,
     ):
         self.avis_repo = avis_repo
         self.reservation_repo = reservation_repo
+        self.item_repo = item_repo
+
+    def get_reputations_by_owner_ids(
+        self,
+        owner_ids: set[int],
+    ) -> dict[int, ReputationRead]:
+        reputations = self.avis_repo.get_reputations_by_owner_ids(owner_ids)
+        return {
+            owner_id: ReputationRead(
+                moyenne=round(moyenne, 1),
+                nombre=nombre,
+            )
+            for owner_id, (moyenne, nombre) in reputations.items()
+        }
+
+    def get_item_reputation(self, item_id: int) -> ReputationRead:
+        item = self.item_repo.get(item_id)
+        if item is None:
+            raise NotFoundException(f"L'objet avec l'id {item_id} n'existe pas.")
+
+        return self.get_reputations_by_owner_ids({item.owner_id}).get(
+            item.owner_id,
+            ReputationRead(moyenne=None, nombre=0),
+        )
 
     def create_avis(
         self,

@@ -30,6 +30,8 @@ class ItemRead(BaseModel):
     titre: str
     tarif_jour: Decimal  
     owner: OwnerRead 
+    moyenne: float | None = None
+    nombre: int = 0
 
     class Config:
         from_attributes = True

@@ -1,6 +1,6 @@
 from app.models import item
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from typing import Optional, List
 from app.models.item import Item
 
@@ -13,7 +13,7 @@ class ItemRepository:
 
     # Remplacement de 'search' par 'q' et de 'offset' par 'skip'
     def list(self, limit: int = 100, skip: int = 0, q: Optional[str] = None, disponible: Optional[bool] = None) -> List[Item]:
-        stmt = select(Item)
+        stmt = select(Item).options(selectinload(Item.owner))
         if q:
             stmt = stmt.where(Item.titre.ilike(f"%{q}%"))
         if disponible is not None:
