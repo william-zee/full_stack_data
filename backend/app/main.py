@@ -38,13 +38,14 @@ from app.core.exception import (
     GearShareException,
     NotFoundException,
 )
-from app.routers import auth, items, reservations
+from app.routers import avis, auth, items, reservations
 
 app = FastAPI()
 
 app.include_router(auth.router)
 app.include_router(items.router)
 app.include_router(reservations.router)
+app.include_router(avis.router)
 
 STATUS_MAP = {
     NotFoundException: 404,
