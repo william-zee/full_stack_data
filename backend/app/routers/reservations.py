@@ -67,3 +67,19 @@ def update_reservation(
         payload=payload,
         current_user_id=current_user.id,
     )
+
+
+@router.patch(
+    "/{reservation_id}/cloturer",
+    response_model=ReservationRead,
+    status_code=status.HTTP_200_OK,
+)
+def close_reservation(
+    current_user: CurrentUser,
+    reservation_id: int = Path(ge=1),
+    service: ReservationService = Depends(get_reservation_service),
+):
+    return service.close_reservation(
+        reservation_id=reservation_id,
+        current_user_id=current_user.id,
+    )

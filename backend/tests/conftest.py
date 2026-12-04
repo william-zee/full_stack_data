@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.api.deps import get_db
 from app.core.config import settings
 from app.core.security import create_access_token, hash_password
-from app.models.base import Base  # adaptez si Base est dans app.db.session ou app.models.base
+from app.models.base import Base  
 from app.main import app
 from app.models.item import Item  # noqa: F401 - enregistre la table dans Base.metadata
 from app.models.reservation import Reservation  # noqa: F401

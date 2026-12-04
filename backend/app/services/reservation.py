@@ -66,3 +66,20 @@ class ReservationService:
 
         reservation.statut = payload.statut
         return reservation
+
+    def close_reservation(self, reservation_id: int, current_user_id: int):
+        reservation = self.get_reservation(reservation_id)
+        item = self.item_repo.get(reservation.item_id)
+
+        if item is None or item.owner_id != current_user_id:
+            raise ForbiddenException(
+                "Seul le propriétaire de l'objet peut clôturer cette réservation."
+            )
+
+        if reservation.statut != "active":
+            raise ConflictException(
+                "Impossible de clôturer une réservation qui n'est plus active."
+            )
+
+        reservation.statut = "terminee"
+        return reservation

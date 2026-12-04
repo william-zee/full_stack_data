@@ -4,6 +4,8 @@ from fastapi.testclient import TestClient
 from typing import Any
 from fastapi.testclient import TestClient
 
+from app.models.reservation import Reservation
+
 
 def test_annuler_une_reservation_deja_annulee_renvoie_409(
     client_bob: TestClient, reservation_active: dict[str, Any]
@@ -25,9 +27,76 @@ def test_annuler_une_reservation_deja_annulee_renvoie_409(
     assert response.status_code == 409
 
 
+def test_ac_01_1_proprietaire_cloture_reservation_active(
+    client_alice: TestClient, reservation_active: dict[str, Any]
+) -> None:
+    response = client_alice.patch(
+        f"/reservations/{reservation_active['id']}/cloturer"
+    )
+
+    assert response.status_code == 200
+    assert response.json()["statut"] == "terminee"
+
+
+def test_ac_01_2_cloture_reservation_inexistante_inactive_terminee_refusee(
+    client_alice: TestClient,
+    reservation_active: dict[str, Any],
+    db_session,
+) -> None:
+    assert client_alice.patch("/reservations/999999/cloturer").status_code == 404
+
+    reservation = db_session.query(Reservation).filter_by(
+        id=reservation_active["id"]
+    ).one()
+    reservation.statut = "terminee"
+    db_session.flush()
+    assert (
+        client_alice.patch(
+            f"/reservations/{reservation_active['id']}/cloturer"
+        ).status_code
+        == 409
+    )
+
+    reservation.statut = "annulee"
+    db_session.flush()
+    assert (
+        client_alice.patch(
+            f"/reservations/{reservation_active['id']}/cloturer"
+        ).status_code
+        == 409
+    )
+
+
+def test_ac_01_2_cloture_reservation_par_anonyme_emprunteur_ou_tiers_refusee(
+    client: TestClient,
+    client_bob: TestClient,
+    client_charlie: TestClient,
+    reservation_active: dict[str, Any],
+) -> None:
+    url = f"/reservations/{reservation_active['id']}/cloturer"
+
+    assert client.patch(url).status_code == 401
+    assert client_bob.patch(url).status_code == 403
+    assert client_charlie.patch(url).status_code == 403
+
+
+def test_ac_01_2_cloture_deja_effectuee_ne_change_pas_reservation(
+    client_alice: TestClient, reservation_active: dict[str, Any]
+) -> None:
+    url = f"/reservations/{reservation_active['id']}/cloturer"
+
+    assert client_alice.patch(url).status_code == 200
+    assert client_alice.patch(url).status_code == 409
+    assert (
+        client_alice.get(f"/reservations/{reservation_active['id']}").json()[
+            "statut"
+        ]
+        == "terminee"
+    )
+
+
 # from datetime import date
 # from typing import Any
-
 # import pytest
 # from fastapi.testclient import TestClient
 

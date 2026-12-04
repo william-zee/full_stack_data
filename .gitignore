@@ -13,3 +13,4 @@ __pycache__/
 
 # Caches de test
 .pytest_cache/
+.vscode/
