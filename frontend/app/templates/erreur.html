@@ -4,7 +4,7 @@
 
 {% block content %}
 <section class="error-container">
-  <p>{{ message }}</p>
+  <p>{{ message if message is defined else "Une erreur est survenue." }}</p>
   <a href="/items">Retour aux objets</a>
 </section>
 {% endblock %}

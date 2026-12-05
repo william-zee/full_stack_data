@@ -47,7 +47,7 @@
     {% if request.query_params.get("erreur") == "409" %}
         <p class="alerte alerte-erreur">Cette réservation est déjà annulée.</p>
     {% endif %}
-    {% if erreur_action %}
+    {% if erreur_action is defined and erreur_action %}
         <p class="alerte alerte-erreur">{{ erreur_action }}</p>
     {% endif %}
 
@@ -64,20 +64,20 @@
                     <button type="submit">Annuler</button>
                 </form>
             {% endif %}
-            {% if resa.peut_cloturer %}
+            {% if resa.peut_cloturer is defined and resa.peut_cloturer %}
                 <form method="post" action="/reservations/{{ resa.id }}/cloturer" class="form-action">
                     <input type="hidden" name="item_id" value="{{ item.id }}">
                     <button type="submit">Clôturer</button>
                 </form>
             {% endif %}
-            {% if resa.avis %}
+            {% if resa.avis is defined and resa.avis %}
                 <div class="avis-publie">
                     <strong>Votre avis : {{ resa.avis.note }} / 5</strong>
                     {% if resa.avis.commentaire %}
                         <p>{{ resa.avis.commentaire }}</p>
                     {% endif %}
                 </div>
-            {% elif resa.peut_deposer_avis %}
+            {% elif resa.peut_deposer_avis is defined and resa.peut_deposer_avis %}
                 <form method="post" action="/reservations/{{ resa.id }}/avis" class="form-avis">
                     <input type="hidden" name="item_id" value="{{ item.id }}">
                     <label for="note-{{ resa.id }}">Votre note :</label>
@@ -85,13 +85,13 @@
                         <option value="">Choisir une note</option>
                         {% for valeur in range(1, 6) %}
                             <option value="{{ valeur }}"
-                                {% if saisie_avis and saisie_avis.note == valeur|string %}selected{% endif %}>
+                                {% if saisie_avis is defined and saisie_avis and saisie_avis.note is defined and saisie_avis.note == valeur|string %}selected{% endif %}>
                                 {{ valeur }} / 5
                             </option>
                         {% endfor %}
                     </select>
                     <label for="commentaire-{{ resa.id }}">Commentaire (facultatif) :</label>
-                    <textarea id="commentaire-{{ resa.id }}" name="commentaire" rows="3">{{ saisie_avis.commentaire if saisie_avis else '' }}</textarea>
+                    <textarea id="commentaire-{{ resa.id }}" name="commentaire" rows="3">{{ saisie_avis.commentaire if saisie_avis is defined and saisie_avis and saisie_avis.commentaire is defined else '' }}</textarea>
                     <button type="submit">Déposer mon avis</button>
                 </form>
             {% endif %}
@@ -106,7 +106,7 @@
     <h2>Réserver cet item</h2>
 
     <!-- Affichage des erreurs 422 renvoyées par le backend -->
-    {% if erreurs_resa %}
+    {% if erreurs_resa is defined and erreurs_resa %}
         <div class="alerte alerte-erreur">
             <p><strong>Impossible de réserver :</strong></p>
             <ul>
@@ -122,13 +122,13 @@
         <div>
             <label for="date_debut">Du :</label>
             <input type="date" id="date_debut" name="date_debut" required
-                   value="{{ saisie_resa.date_debut if saisie_resa else '' }}">
+                   value="{{ saisie_resa.date_debut if saisie_resa is defined and saisie_resa and saisie_resa.date_debut is defined else '' }}">
         </div>
         
         <div>
             <label for="date_fin">Au :</label>
             <input type="date" id="date_fin" name="date_fin" required
-                   value="{{ saisie_resa.date_fin if saisie_resa else '' }}">
+                   value="{{ saisie_resa.date_fin if saisie_resa is defined and saisie_resa and saisie_resa.date_fin is defined else '' }}">
         </div>
         
         <button type="submit">Réserver</button>

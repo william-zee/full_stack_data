@@ -14,6 +14,7 @@ MESSAGES_CREATION = {
 }
 
 MESSAGES_ACTION = {
+    400: "La demande n'a pas pu être traitée.",
     401: "Votre session a expiré ou vous devez vous connecter pour effectuer cette action.",
     403: "Vous n'avez pas l'autorisation d'effectuer cette action.",
     404: "Cette réservation n'existe plus.",
@@ -53,6 +54,10 @@ def get_item_detail_context(
         "item": item,
         "reputation": reputation,
         "reservations": reservations,
+        "erreur_action": None,
+        "erreurs_resa": None,
+        "saisie_resa": None,
+        "saisie_avis": None,
     }
 
 

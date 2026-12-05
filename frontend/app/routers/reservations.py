@@ -51,26 +51,21 @@ def reserver(
             token=token,
         )
     except ApiError as exc:
-        if exc.status_code in (422, 409):
-            item = api_client.get_item(item_id)
-            reputation = api_client.get_item_reputation(item_id)
-            reservations = api_client.list_reservations(item_id, token=token) if token else []
-
+        if exc.status_code in (400, 409, 422):
             if isinstance(exc.detail, list):
                 erreurs = [err.get("msg", str(err)) for err in exc.detail]
             else:
                 erreurs = [str(exc.detail)]
 
+            context = get_item_detail_context(item_id, token)
+            context.update(
+                erreurs_resa=erreurs,
+                saisie_resa={"date_debut": date_debut, "date_fin": date_fin},
+            )
             return templates.TemplateResponse(
                 request,
                 "items/detail.html",
-                {
-                    "item": item,
-                    "reputation": reputation,
-                    "reservations": reservations,
-                    "erreurs_resa": erreurs,
-                    "saisie_resa": {"date_debut": date_debut, "date_fin": date_fin},
-                },
+                context,
                 status_code=exc.status_code,
             )
         raise

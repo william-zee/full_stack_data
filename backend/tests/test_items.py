@@ -23,6 +23,8 @@ def test_creer_un_item_nominal(client_alice: TestClient) -> None:
     assert response.status_code == 201
     assert isinstance(response.json()["id"], int)
     assert response.json()["titre"] == "Marteau"
+    assert isinstance(response.json()["owner_id"], int)
+    assert isinstance(response.json()["owner"]["id"], int)
 
 
 def test_ac_03_1_reputation_publique_avec_plusieurs_avis(

@@ -93,11 +93,27 @@ class ReviewsFlowTests(unittest.TestCase):
     def test_detail_page_renders_when_reputation_is_missing(self) -> None:
         with patch(
             "app.routers.items.get_item_detail_context",
-            return_value={"item": self.item, "reservations": []},
+            return_value={
+                "item": self.item,
+                "reservations": [
+                    {
+                        "id": 23,
+                        "date_debut": "2026-11-01",
+                        "date_fin": "2026-11-02",
+                        "statut": "terminee",
+                    }
+                ],
+            },
         ):
             response = self.client.get("/items/7")
 
         self.assertEqual(response.status_code, 200)
+
+    def test_optional_form_context_renders_with_strict_undefined(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.assertEqual(self.client.get("/items/new").status_code, 200)
+        self.assertEqual(self.client.get("/connexion").status_code, 200)
+        self.assertEqual(self.client.get("/inscription").status_code, 200)
 
     def test_owner_sees_close_button_for_active_reservation(self) -> None:
         self.reservation["statut"] = "active"
@@ -189,6 +205,7 @@ class ReviewsFlowTests(unittest.TestCase):
     def test_action_errors_are_shown_to_the_user(self) -> None:
         self.client.cookies.set("access_token", display_token(20))
         cases = [
+            (400, "demande n'a pas pu être traitée"),
             (401, "session a expiré"),
             (403, "pas l'autorisation"),
             (404, "n'existe plus"),
@@ -205,6 +222,7 @@ class ReviewsFlowTests(unittest.TestCase):
                 )
                 self.assertEqual(response.status_code, status_code)
                 self.assertIn(message, html.unescape(response.text))
+                self.assertIn("4.2 / 5", response.text)
                 self.create_avis.side_effect = None
 
 
