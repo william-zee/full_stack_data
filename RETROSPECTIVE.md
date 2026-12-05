@@ -1,13 +1,95 @@
-# Retour d'expérience — Développement assisté par agent (GearShare)
+# Rétrospective — Réalisation de GearShare en autonomie
 
-## 1. Démarche mise en place
-- **Garde-fous (`AGENTS.md`) :** architecture en couches (`routers` -> `services` -> `repositories` -> `models`), contraintes SQL nommées et validation `pytest` obligatoire à chaque étape.
-- **Séparation des rôles :** `planificateur` (lecture seule) pour le plan, mode `Agent` par lots atomiques, et `relecteur` pour l'audit final avant fusion.
+## 1. Organisation du travail en solo
 
-## 2. Où l'agent s'est trompé et comment nous l'avons corrigé
-1. **Chemins théoriques dans le plan (`backend/` au lieu de `backend/app/`) :** repéré avant le code via `find backend` et corrigé dans `AGENTS.md` et `plan.md`.
-2. **Erreur `500` frontend masquée par les tests backend verts :** les 57 tests API passaient, mais un test manuel sur un objet indisponible (`409`) a déclenché `UndefinedError: 'reputation' is undefined` sur `items/detail.html`. Corrigé via `get_item_detail_context`, l'activation de `StrictUndefined` dans Jinja2 et l'ajout de 12 tests frontend.
-3. **Doublon de schéma (`ItemRead`) :** repéré à la relecture du `git diff` dans `backend/app/schemas/item.py` et fusionné sans casser le socle initial.
-4. **Test de démarrage à froid (`docker compose down -v`) :**
-   - *Constat :* sur un volume PostgreSQL vierge, `pytest` échouait car la base de test n'existait pas encore (`OperationalError`), et `unittest` côté frontend ne trouvait pas le dossier `tests` absent du `Dockerfile`.
-   - *Détection et correction :* simulation du scénario d'évaluation à froid, ajout d'une création automatique de la base de test dans `backend/tests/conftest.py` alignée sur `DATABASE_URL`, et ajout de `COPY tests ./tests` dans `frontend/Dockerfile`.
+Le projet a été réalisé en autonomie : une seule personne a cadré les besoins, arbitré les choix,
+intégré les fonctionnalités et assumé la validation finale. Les agents personnalisés ont servi à
+structurer le travail, pas à remplacer ces responsabilités.
+
+Le flux suivi pour chaque fonctionnalité était le suivant :
+
+1. **`fiche-feature`** : clarifier le problème, les utilisateurs concernés, le périmètre et les
+   critères d'acceptation dans une fiche dédiée.
+2. **`planificateur`** : transformer la fiche validée en étapes techniques et en fichiers à
+   modifier, sans toucher au code.
+3. **Agent en mode `Agent`** : implémenter le plan par lots, en respectant les conventions
+   d'architecture et les consignes de `AGENTS.md`.
+4. **`relecteur`** : comparer le diff à la fiche, au plan et aux conventions, puis consigner les
+   défauts et points de vigilance dans les documents de la fonctionnalité.
+5. **Validation humaine** : vérifier les choix proposés, examiner les corrections, exécuter les
+   tests et décider si le résultat peut être considéré comme livré.
+
+Les fiches, plans, prompts et rapports de relecture gardent une trace des décisions et des
+itérations dans [docs/features/](docs/features/).
+
+## 2. Erreurs de génération et corrections en relecture
+
+- **Routeur non enregistré :** un routeur livré dans son propre fichier n'était pas accessible,
+  car il n'était pas importé et enregistré avec `include_router` dans `backend/app/main.py`.
+  La relecture à l'intégration a permis de repérer puis corriger cet oubli avant de livrer
+  l'endpoint.
+- **Contrats Pydantic et filtres API :** pour « Mon espace », les premières propositions ne
+  couvraient pas complètement les données nécessaires aux deux rôles : le schéma
+  `ReservationRead` n'exposait pas `borrower_id`, et les lectures `GET /items` et
+  `GET /reservations` ne proposaient pas encore les filtres personnels requis. La correction a
+  adapté le schéma et les filtres côté serveur à partir de l'identité authentifiée, puis vérifié
+  la pagination et le comportement des lectures sans filtre. Le filtrage de données personnelles
+  n'est ainsi pas confié au navigateur.
+- **Interaction entre avis, réservations et templates :** l'ajout du parcours d'avis a exposé un
+  cas d'erreur `500` sur un conflit de réservation : le template de détail attendait une valeur
+  `reputation` absente du contexte d'erreur. La relecture a conduit à centraliser la préparation
+  du contexte avec `get_item_detail_context`, à activer `StrictUndefined` pour détecter les
+  variables manquantes et à ajouter des tests frontend.
+- **Conflits d'intégration entre fonctionnalités :** « Mon espace » devait s'appuyer sur les
+  actions de réservation et le parcours d'avis déjà livrés, sans dupliquer leur logique. La
+  solution a réutilisé ces parcours existants et coordonné les filtres serveur, le lien vers le
+  détail de l'annonce et les retours après action. La relecture croisée a néanmoins identifié un
+  cas restant : après un conflit de clôture depuis « Mon espace », le retour se fait vers le détail
+  plutôt que vers « Mon espace ». Ce défaut mineur est consigné dans le rapport et n'est pas
+  présenté comme corrigé.
+- **Recherche SQL :** la relecture a aussi relevé que `%` et `_` saisis dans un terme sont
+  interprétés comme des jokers SQL `LIKE`. Cette limite et l'ajout de tests de caractères
+  littéraux restent à traiter.
+- **Démarrage à froid :** après suppression des volumes, les tests backend échouaient si la base
+  de test n'existait pas encore ; les tests frontend ne trouvaient pas leur dossier `tests` dans
+  l'image. Le scénario a été reproduit, puis la création de la base de test dans
+  `backend/tests/conftest.py` et la copie des tests dans `frontend/Dockerfile` ont été ajoutées.
+
+Les rapports détaillés sont disponibles dans les dossiers des fonctionnalités
+[Avis](docs/features/avis/), [recherche](docs/features/recherche-items/) et
+[Mon espace](docs/features/mon-espace/).
+
+## 3. Ce que l'IA accélère — et ce qui demande une validation humaine
+
+L'IA a surtout accéléré la mise en forme des fiches et des plans, le repérage des fichiers
+concernés, le code répétitif entre les couches, la rédaction de cas de tests et l'exploration de
+plusieurs solutions. Les agents spécialisés ont rendu le processus plus lisible et ont permis de
+faire relire un changement à la lumière de critères préalablement écrits.
+
+La validation humaine reste indispensable pour :
+
+- décider du besoin réel, des limites du MVP et des compromis fonctionnels ;
+- vérifier que les routes sont réellement enregistrées, que les contrats API sont cohérents entre
+  frontend et backend, et que les règles d'accès reposent sur l'identité du JWT ;
+- lire les tests et les erreurs réelles plutôt que de se fier à une réponse d'agent ou à un
+  compte rendu de réussite ;
+- repérer les régressions d'intégration entre fonctionnalités, notamment dans les états d'erreur
+  et les templates ;
+- arbitrer les défauts soulevés en relecture et assumer explicitement ceux qui restent ouverts.
+
+Un plan ou une suite de tests générés ne prouvent pas à eux seuls que le comportement attendu
+existe : le code, les assertions et le parcours effectif doivent être vérifiés.
+
+## 4. Améliorations envisagées
+
+- Corriger les deux points encore signalés en relecture : le retour après un conflit de clôture
+  depuis « Mon espace » et l'interprétation des jokers `%` et `_` dans la recherche ; ajouter les
+  tests de non-régression correspondants.
+- Compléter les tests d'intégration couvrant un parcours complet entre catalogue, réservation,
+  clôture, avis et « Mon espace », en complément des tests backend et frontend unitaires.
+- Ajouter une vérification automatisée en intégration continue du démarrage avec une base vierge,
+  des migrations et des deux suites de tests.
+- Définir des valeurs de référence et des objectifs mesurables pour évaluer l'usage des
+  fonctionnalités livrées, comme proposé dans leurs fiches.
+- Prioriser les évolutions après retour des utilisateurs ; pour les avis, la modération et le
+  traitement des signalements restent notamment hors du MVP actuel.
