@@ -31,7 +31,10 @@ def get_item_service(
 
 @router.get("", response_model=list[ItemRead], status_code=status.HTTP_200_OK)
 def list_items(
-    q: str | None = Query(default=None, description="Recherche textuelle dans le titre"),
+    q: str | None = Query(
+        default=None,
+        description="Recherche textuelle insensible à la casse dans le titre et la description",
+    ),
     disponible: bool | None = Query(default=None, description="Filtrer par disponibilité"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),

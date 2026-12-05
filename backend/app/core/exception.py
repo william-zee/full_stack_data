@@ -12,6 +12,9 @@ class ConflictException(GearShareException):
 class ForbiddenException(GearShareException):
     pass
 
+class ValidationException(GearShareException):
+    pass
+
 class EmailAlreadyUsedError(GearShareException):
     """Levée lors d'une inscription avec un email déjà présent en base."""
     pass

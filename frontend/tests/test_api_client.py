@@ -21,7 +21,7 @@ class ApiClientContractTests(TestCase):
             "request",
             return_value=httpx.Response(200, json={}),
         ) as request:
-            api_client.list_items(limit=20)
+            api_client.list_items(limit=20, q="Perceuse")
             api_client.get_item(7)
             api_client.list_reservations(7, token="jwt")
             api_client.create_reservation(reservation, token="jwt")
@@ -39,7 +39,12 @@ class ApiClientContractTests(TestCase):
         self.assertEqual(
             request.call_args_list,
             [
-                call("GET", "/items", headers={}, params={"limit": 20}),
+                call(
+                    "GET",
+                    "/items",
+                    headers={},
+                    params={"limit": 20, "q": "Perceuse"},
+                ),
                 call("GET", "/items/7", headers={}),
                 call(
                     "GET",

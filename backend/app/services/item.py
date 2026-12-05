@@ -6,7 +6,11 @@ from app.repositories.reservation import ReservationRepository
 from app.schemas.avis import ReputationRead
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 from app.models.item import Item
-from app.core.exception import ForbiddenException, NotFoundException
+from app.core.exception import (
+    ForbiddenException,
+    NotFoundException,
+    ValidationException,
+)
 from app.services.avis import AvisService
 
 class ItemService:
@@ -61,7 +65,17 @@ class ItemService:
         q: Optional[str] = None,
         disponible: Optional[bool] = None,
     ) -> List[ItemRead]:
-        items = self.repo.list(limit=limit, skip=skip, q=q, disponible=disponible)
+        terme = q.strip() if q is not None else ""
+        if len(terme) > 100:
+            raise ValidationException(
+                "La recherche ne peut pas dépasser 100 caractères."
+            )
+        items = self.repo.list(
+            limit=limit,
+            skip=skip,
+            q=terme or None,
+            disponible=disponible,
+        )
         reputations = self.avis_service.get_reputations_by_owner_ids(
             {item.owner_id for item in items}
         )
