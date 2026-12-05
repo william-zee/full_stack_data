@@ -64,6 +64,7 @@ class ItemService:
         skip: int = 0,
         q: Optional[str] = None,
         disponible: Optional[bool] = None,
+        owner_id: int | None = None,
     ) -> List[ItemRead]:
         terme = q.strip() if q is not None else ""
         if len(terme) > 100:
@@ -75,6 +76,7 @@ class ItemService:
             skip=skip,
             q=terme or None,
             disponible=disponible,
+            owner_id=owner_id,
         )
         reputations = self.avis_service.get_reputations_by_owner_ids(
             {item.owner_id for item in items}

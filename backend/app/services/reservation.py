@@ -15,8 +15,19 @@ class ReservationService:
             raise NotFoundException("Réservation introuvable.")
         return reservation
 
-    def list_reservations(self, item_id: int | None, skip: int, limit: int):
-        return self.reservation_repo.list(item_id, skip, limit)
+    def list_reservations(
+        self,
+        item_id: int | None,
+        skip: int,
+        limit: int,
+        current_user_id: int | None = None,
+    ):
+        return self.reservation_repo.list(
+            item_id=item_id,
+            skip=skip,
+            limit=limit,
+            user_id=current_user_id,
+        )
 
     def create_reservation(self, payload: ReservationCreate, borrower_id: int):
         # Règle 1 : L'item doit exister

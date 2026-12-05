@@ -99,6 +99,7 @@ def test_list_items_service_normalise_q_avant_repository() -> None:
         skip=0,
         q="perceuse",
         disponible=None,
+        owner_id=None,
     )
 
 
@@ -240,6 +241,41 @@ def test_ac_03_3_annonce_inexistante_retourne_404(
     response = client.get("/items/999999/reputation")
 
     assert response.status_code == 404
+
+
+def test_ac_02_1_liste_items_mine_retourne_uniquement_les_annonces_du_proprietaire(
+    client_alice: TestClient,
+    client_bob: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    bob_item = client_bob.post(
+        "/items",
+        json={"titre": "Pompe", "tarif_jour": 2.0},
+    ).json()
+
+    alice_items = client_alice.get("/items?mine=true").json()
+    bob_items = client_bob.get("/items?mine=true").json()
+
+    assert [item["id"] for item in alice_items] == [item_velo["id"]]
+    assert [item["id"] for item in bob_items] == [bob_item["id"]]
+
+
+def test_ac_02_3_liste_items_mine_exige_un_utilisateur_authentifie(
+    client: TestClient,
+) -> None:
+    response = client.get("/items?mine=true")
+
+    assert response.status_code == 401
+
+
+def test_liste_items_publique_conserve_son_comportement(
+    client: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    response = client.get("/items")
+
+    assert response.status_code == 200
+    assert item_velo["id"] in {item["id"] for item in response.json()}
 # def test_lister_avec_skip_saute_les_premiers(client: TestClient, storage: Storage) -> None:
 #     # Given : cinquante items, insérés sans passer par cinquante requêtes HTTP.
 #     for i in range(1, 51):

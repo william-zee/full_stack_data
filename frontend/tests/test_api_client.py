@@ -22,8 +22,27 @@ class ApiClientContractTests(TestCase):
             return_value=httpx.Response(200, json={}),
         ) as request:
             api_client.list_items(limit=20, q="Perceuse")
+            api_client.get_current_user("jwt")
+            api_client.list_items(limit=20)
+            api_client.list_items(
+                limit=20,
+                q="Perceuse",
+                disponible=True,
+            )
+            api_client.list_items(
+                limit=100,
+                skip=100,
+                mine=True,
+                token="jwt",
+            )
             api_client.get_item(7)
             api_client.list_reservations(7, token="jwt")
+            api_client.list_reservations(
+                token="jwt",
+                mine=True,
+                skip=0,
+                limit=100,
+            )
             api_client.create_reservation(reservation, token="jwt")
             api_client.cancel_reservation(23, token="jwt")
             api_client.close_reservation(23, token="jwt")
@@ -45,12 +64,36 @@ class ApiClientContractTests(TestCase):
                     headers={},
                     params={"limit": 20, "q": "Perceuse"},
                 ),
+                call(
+                    "GET",
+                    "/auth/me",
+                    headers={"Authorization": "Bearer jwt"},
+                ),
+                call("GET", "/items", headers={}, params={"limit": 20}),
+                call(
+                    "GET",
+                    "/items",
+                    headers={},
+                    params={"limit": 20, "q": "Perceuse", "disponible": True},
+                ),
+                call(
+                    "GET",
+                    "/items",
+                    headers={"Authorization": "Bearer jwt"},
+                    params={"limit": 100, "mine": True, "skip": 100},
+                ),
                 call("GET", "/items/7", headers={}),
                 call(
                     "GET",
                     "/reservations",
                     headers={"Authorization": "Bearer jwt"},
                     params={"item_id": 7},
+                ),
+                call(
+                    "GET",
+                    "/reservations",
+                    headers={"Authorization": "Bearer jwt"},
+                    params={"mine": True, "skip": 0, "limit": 100},
                 ),
                 call(
                     "POST",

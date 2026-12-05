@@ -11,7 +11,14 @@ class ItemRepository:
         return self.session.get(Item, item_id)
 
     # Remplacement de 'search' par 'q' et de 'offset' par 'skip'
-    def list(self, limit: int = 100, skip: int = 0, q: Optional[str] = None, disponible: Optional[bool] = None) -> List[Item]:
+    def list(
+        self,
+        limit: int = 100,
+        skip: int = 0,
+        q: Optional[str] = None,
+        disponible: Optional[bool] = None,
+        owner_id: int | None = None,
+    ) -> List[Item]:
         stmt = select(Item).options(selectinload(Item.owner))
         if q:
             terme = f"%{q}%"
@@ -23,9 +30,11 @@ class ItemRepository:
             )
         if disponible is not None:
             stmt = stmt.where(Item.disponible == disponible)
-            
+        if owner_id is not None:
+            stmt = stmt.where(Item.owner_id == owner_id)
+
         # SQLAchemy utilise bien limit() et offset(), on lui passe nos variables limit et skip
-        stmt = stmt.limit(limit).offset(skip)
+        stmt = stmt.order_by(Item.id).limit(limit).offset(skip)
         
         return list(self.session.execute(stmt).scalars().all())
 
