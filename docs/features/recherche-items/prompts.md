@@ -40,3 +40,9 @@
 - **Backend :** `backend/app/repositories/item.py`, `backend/app/services/item.py`, `backend/app/routers/items.py`, `backend/app/core/exception.py`, `backend/app/main.py`, `backend/tests/test_items.py`.
 - **Frontend :** `frontend/app/api_client.py`, `frontend/app/routers/items.py`, `frontend/app/templates/items/list.html`, `frontend/tests/test_api_client.py`, `frontend/tests/test_items_search.py`.
 - **Documentation :** `docs/features/recherche-items/fiche.md`, `docs/features/recherche-items/plan.md`, `docs/features/recherche-items/prompts.md`.
+
+## Prompt 5 — Relecture
+
+> Analyse le `git diff` complet de la branche `feature/recherche-items` par rapport à `main`, ainsi que `docs/features/recherche-items/fiche.md` et `docs/features/recherche-items/plan.md`.
+> Rédige le rapport de relecture dans `docs/features/recherche-items/review.md` : conformité aux critères d’acceptation, respect d’AGENTS.md, couverture des tests et points d’attention éventuels.
+> Ne modifie pas le code applicatif.
