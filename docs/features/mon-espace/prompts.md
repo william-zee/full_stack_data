@@ -59,3 +59,15 @@ Validation Docker :
 - `docker compose run --rm frontend python -m unittest discover -s tests` — **29 tests réussis**.
 
 Un premier lancement frontend avait exécuté l'ancienne assertion depuis l'image précédente. L'assertion a été alignée sur la redirection observée (`/connexion?suivant=/mon-espace`), puis les images ont été reconstruites et les deux suites ont été relancées avec succès.
+
+## 8. Demande de relecture
+
+Le 5 décembre 2026, demande de relire le diff de `main...HEAD` en le comparant à la fiche et au plan de la fonctionnalité, puis de produire le rapport complet dans `docs/features/mon-espace/review.md` :
+
+> Relis le diff de branche `git diff main...HEAD` ainsi que `docs/features/mon-espace/fiche.md` et `docs/features/mon-espace/plan.md`. Donne le rapport complet au format Markdown pour `docs/features/mon-espace/review.md`.
+
+## 9. Consignation du rapport
+
+Demande de consigner le rapport de relecture et ce prompt dans la documentation de la fonctionnalité, sans modifier le code applicatif :
+
+> Enregistre le rapport de relecture ci-dessus dans `docs/features/mon-espace/review.md` et ajoute le prompt de relecture dans `docs/features/mon-espace/prompts.md` sans modifier le code applicatif.
