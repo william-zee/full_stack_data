@@ -3,7 +3,8 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.api.deps import get_db
@@ -16,16 +17,38 @@ from app.models.item import Item  # noqa: F401 - enregistre la table dans Base.m
 from app.models.reservation import Reservation  # noqa: F401
 from app.models.user import User
 
-TEST_DB_URL = settings.TEST_DATABASE_URL or settings.DATABASE_URL.replace(
-    "/gearshare", "/gearshare_test"
+_base_url = make_url(settings.DATABASE_URL)
+_test_db_name = (
+    make_url(settings.TEST_DATABASE_URL).database
+    if settings.TEST_DATABASE_URL
+    else f"{_base_url.database}_test"
 )
+TEST_DB_URL = _base_url.set(database=_test_db_name).render_as_string(hide_password=False)
 engine = create_engine(TEST_DB_URL)
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
 
+def _ensure_test_database_exists() -> None:
+    """Crée la base de test PostgreSQL si elle n'existe pas encore (ex. volume vierge)."""
+    test_url = make_url(TEST_DB_URL)
+    admin_url = make_url(settings.DATABASE_URL)
+    admin_engine = create_engine(admin_url, isolation_level="AUTOCOMMIT")
+    try:
+        with admin_engine.connect() as conn:
+            exists = conn.execute(
+                text("SELECT 1 FROM pg_database WHERE datname = :name"),
+                {"name": test_url.database},
+            ).scalar()
+            if not exists:
+                conn.execute(text(f'CREATE DATABASE "{test_url.database}"'))
+    finally:
+        admin_engine.dispose()
+
+
 @pytest.fixture(scope="session", autouse=True)
 def setup_test_db() -> Iterator[None]:
-    """Crée les tables dans gearshare_test au début de la session pytest."""
+    """Crée la base et les tables de test au début de la session pytest."""
+    _ensure_test_database_exists()
     Base.metadata.drop_all(bind=engine)
     Base.metadata.create_all(bind=engine)
     yield
