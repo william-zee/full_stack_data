@@ -95,6 +95,62 @@ def test_ac_01_2_cloture_deja_effectuee_ne_change_pas_reservation(
     )
 
 
+def test_ac_03_1_liste_reservations_mine_retourne_celles_de_l_emprunteur(
+    client_bob: TestClient,
+    reservation_active: dict[str, Any],
+) -> None:
+    response = client_bob.get("/reservations?mine=true")
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [reservation_active["id"]]
+    assert response.json()[0]["borrower_id"] == reservation_active["borrower_id"]
+
+
+def test_ac_02_1_liste_reservations_mine_inclut_les_reservations_des_annonces_du_proprietaire(
+    client_alice: TestClient,
+    reservation_active: dict[str, Any],
+) -> None:
+    response = client_alice.get("/reservations?mine=true")
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [reservation_active["id"]]
+    assert response.json()[0]["borrower_id"] == reservation_active["borrower_id"]
+
+
+def test_ac_02_3_et_03_4_liste_reservations_mine_exclut_les_tiers(
+    client_charlie: TestClient,
+    reservation_active: dict[str, Any],
+) -> None:
+    response = client_charlie.get("/reservations?mine=true")
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_reservation_mine_ne_duplique_pas_une_reservation_avec_deux_roles(
+    client_alice: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    created = client_alice.post(
+        "/reservations",
+        json={
+            "item_id": item_velo["id"],
+            "date_debut": "2027-01-01",
+            "date_fin": "2027-01-02",
+        },
+    )
+    assert created.status_code == 201
+
+    response = client_alice.get("/reservations?mine=true")
+
+    assert response.status_code == 200
+    matches = [
+        item for item in response.json() if item["id"] == created.json()["id"]
+    ]
+    assert len(matches) == 1
+    assert matches[0]["borrower_id"] == created.json()["borrower_id"]
+
+
 # from datetime import date
 # from typing import Any
 # import pytest

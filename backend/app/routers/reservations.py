@@ -39,12 +39,19 @@ def create_reservation(
 
 @router.get("", response_model=list[ReservationRead], status_code=status.HTTP_200_OK)
 def list_reservations(
+    current_user: CurrentUser,
     item_id: int | None = Query(default=None, description="Filtrer par item_id", ge=1),
+    mine: bool = Query(default=False, description="Limiter aux réservations liées à l'utilisateur connecté"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
     service: ReservationService = Depends(get_reservation_service),
 ):
-    return service.list_reservations(item_id=item_id, skip=skip, limit=limit)
+    return service.list_reservations(
+        item_id=item_id,
+        skip=skip,
+        limit=limit,
+        current_user_id=current_user.id if mine else None,
+    )
 
 
 @router.get("/{id}", response_model=ReservationRead, status_code=status.HTTP_200_OK)

@@ -72,10 +72,22 @@ class ApiClient:
             data={"username": email, "password": password},
         )
 
+    def get_current_user(self, token: str) -> dict[str, Any]:
+        return self._send("GET", "/auth/me", token=token)
 
-
-    def list_items(self, limit: int = 20) -> list[dict[str, Any]]:
-        return self._send("GET", "/items", params={"limit": limit})
+    def list_items(
+        self,
+        limit: int = 20,
+        skip: int = 0,
+        mine: bool = False,
+        token: str | None = None,
+    ) -> list[dict[str, Any]]:
+        params: dict[str, int | bool] = {"limit": limit}
+        if mine:
+            params.update(mine=True, skip=skip)
+        elif skip:
+            params["skip"] = skip
+        return self._send("GET", "/items", token=token, params=params)
 
     def get_item(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}")
@@ -85,8 +97,25 @@ class ApiClient:
 
     # --- Réservations ---
 
-    def list_reservations(self, item_id: int, token: str | None = None) -> list[dict[str, Any]]:
-        return self._send("GET", "/reservations", token=token, params={"item_id": item_id})
+    def list_reservations(
+        self,
+        item_id: int | None = None,
+        token: str | None = None,
+        *,
+        mine: bool = False,
+        skip: int = 0,
+        limit: int = 10,
+    ) -> list[dict[str, Any]]:
+        params: dict[str, int | bool] = {}
+        if item_id is not None:
+            params["item_id"] = item_id
+        if mine:
+            params.update(mine=True, skip=skip, limit=limit)
+        elif skip:
+            params["skip"] = skip
+        elif limit != 10 and item_id is None:
+            params["limit"] = limit
+        return self._send("GET", "/reservations", token=token, params=params)
 
     def create_reservation(self, payload: dict[str, Any], token: str | None = None) -> dict[str, Any]:
         return self._send("POST", "/reservations", token=token, json=payload)
