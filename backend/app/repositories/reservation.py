@@ -1,5 +1,7 @@
 from datetime import date
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
+from app.models.item import Item
 from app.models.reservation import Reservation
 
 class ReservationRepository:
@@ -9,11 +11,24 @@ class ReservationRepository:
     def get(self, reservation_id: int):
         return self.db.query(Reservation).filter(Reservation.id == reservation_id).first()
 
-    def list(self, item_id: int | None = None, skip: int = 0, limit: int = 10):
+    def list(
+        self,
+        item_id: int | None = None,
+        skip: int = 0,
+        limit: int = 10,
+        user_id: int | None = None,
+    ):
         query = self.db.query(Reservation)
         if item_id is not None:
             query = query.filter(Reservation.item_id == item_id)
-        return query.offset(skip).limit(limit).all()
+        if user_id is not None:
+            query = query.join(Reservation.item).filter(
+                or_(
+                    Reservation.borrower_id == user_id,
+                    Item.owner_id == user_id,
+                )
+            )
+        return query.order_by(Reservation.id).offset(skip).limit(limit).all()
 
     def check_overlap(self, item_id: int, date_debut: date, date_fin: date) -> bool:
         overlap = self.db.query(Reservation).filter(

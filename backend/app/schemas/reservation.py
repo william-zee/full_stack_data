@@ -20,6 +20,7 @@ class ReservationUpdate(BaseModel):
 class ReservationRead(BaseModel):
     id: int
     item_id: int
+    borrower_id: int
     date_debut: date
     date_fin: date
     statut: Literal["active", "annulee", "terminee"]

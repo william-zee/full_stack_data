@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 
 # ATTENTION: Adapte l'import de get_db selon ton projet (ex: app.core.database ou app.api.dependencies)
-from app.api.deps import get_db
+from app.api.deps import CREDENTIALS_EXCEPTION, OptionalCurrentUser, get_db
 from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
 from app.repositories.reservation import ReservationRepository
@@ -31,13 +31,24 @@ def get_item_service(
 
 @router.get("", response_model=list[ItemRead], status_code=status.HTTP_200_OK)
 def list_items(
+    current_user: OptionalCurrentUser,
     q: str | None = Query(default=None, description="Recherche textuelle dans le titre"),
     disponible: bool | None = Query(default=None, description="Filtrer par disponibilité"),
+    mine: bool = Query(default=False, description="Limiter aux annonces de l'utilisateur connecté"),
     skip: int = Query(default=0, ge=0),
     limit: int = Query(default=10, ge=1, le=100),
     service: ItemService = Depends(get_item_service)
 ):
-    return service.list_items(q=q, disponible=disponible, skip=skip, limit=limit)
+    if mine and current_user is None:
+        raise CREDENTIALS_EXCEPTION
+
+    return service.list_items(
+        q=q,
+        disponible=disponible,
+        skip=skip,
+        limit=limit,
+        owner_id=current_user.id if mine and current_user is not None else None,
+    )
 
 # @router.post("", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
 # def create_item(payload: ItemCreate, service: ItemService = Depends(get_item_service)):

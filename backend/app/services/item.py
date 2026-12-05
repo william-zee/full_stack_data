@@ -60,8 +60,15 @@ class ItemService:
         skip: int = 0,
         q: Optional[str] = None,
         disponible: Optional[bool] = None,
+        owner_id: int | None = None,
     ) -> List[ItemRead]:
-        items = self.repo.list(limit=limit, skip=skip, q=q, disponible=disponible)
+        items = self.repo.list(
+            limit=limit,
+            skip=skip,
+            q=q,
+            disponible=disponible,
+            owner_id=owner_id,
+        )
         reputations = self.avis_service.get_reputations_by_owner_ids(
             {item.owner_id for item in items}
         )

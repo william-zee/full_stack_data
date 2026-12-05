@@ -12,6 +12,11 @@ from app.templating import templates
 router = APIRouter()
 
 
+def action_redirect_url(item_id: int, retour: str | None, message: str) -> str:
+    destination = "/mon-espace" if retour == "/mon-espace" else f"/items/{item_id}"
+    return f"{destination}?{message}"
+
+
 def render_action_error(
     request: Request,
     item_id: int,
@@ -80,6 +85,7 @@ def annuler_reservation(
     token: AccessToken,
     item_id: Annotated[int, Form()],
     statut: Annotated[str, Form()],
+    retour: Annotated[str | None, Form()] = None,
 ) -> Response:
     """Traduit la soumission POST du HTML en une requête PATCH pour l'API."""
     if statut == "annulee":
@@ -88,13 +94,13 @@ def annuler_reservation(
         except ApiError as exc:
             if exc.status_code == 409:
                 return RedirectResponse(
-                    f"/items/{item_id}?erreur=409",
+                    action_redirect_url(item_id, retour, "erreur=409"),
                     status_code=status.HTTP_303_SEE_OTHER,
                 )
             raise
 
     return RedirectResponse(
-        f"/items/{item_id}?annulation=ok",
+        action_redirect_url(item_id, retour, "annulation=ok"),
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
@@ -105,6 +111,7 @@ def cloturer_reservation(
     reservation_id: int,
     token: AccessToken,
     item_id: Annotated[int, Form()],
+    retour: Annotated[str | None, Form()] = None,
 ) -> Response:
     try:
         api_client.close_reservation(reservation_id, token=token)
@@ -114,7 +121,7 @@ def cloturer_reservation(
         raise
 
     return RedirectResponse(
-        f"/items/{item_id}?cloture=ok",
+        action_redirect_url(item_id, retour, "cloture=ok"),
         status_code=status.HTTP_303_SEE_OTHER,
     )
 
