@@ -102,3 +102,15 @@ de la séance 7, l'essentiel de votre application existe.
 
 Suivez [OUTILS.md](OUTILS.md) pour la procédure d'installation détaillée, à faire **avant** le
 premier cours.
+
+## Démarrage rapide (Installation & Tests)
+
+1. `cp .env.example .env`
+2. `docker compose up -d --build`
+3. Frontend : `http://localhost:8080` | API Swagger : `http://localhost:8000/docs`
+4. Tests : `docker compose run --rm backend pytest` et `docker compose run --rm frontend python -m unittest discover -s tests`
+
+## Documentation & Workflow Agentic
+- Instructions : `AGENTS.md` | Agents & skills : `.github/agents/`, `.github/skills/`
+- Feature `avis` : `docs/features/avis/` (`fiche.md`, `plan.md`, `review.md`, `prompts.md`)
+- Bilan critique : `RETROSPECTIVE.md`
