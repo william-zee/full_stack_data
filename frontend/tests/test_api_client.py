@@ -21,8 +21,14 @@ class ApiClientContractTests(TestCase):
             "request",
             return_value=httpx.Response(200, json={}),
         ) as request:
+            api_client.list_items(limit=20, q="Perceuse")
             api_client.get_current_user("jwt")
             api_client.list_items(limit=20)
+            api_client.list_items(
+                limit=20,
+                q="Perceuse",
+                disponible=True,
+            )
             api_client.list_items(
                 limit=100,
                 skip=100,
@@ -54,10 +60,22 @@ class ApiClientContractTests(TestCase):
             [
                 call(
                     "GET",
+                    "/items",
+                    headers={},
+                    params={"limit": 20, "q": "Perceuse"},
+                ),
+                call(
+                    "GET",
                     "/auth/me",
                     headers={"Authorization": "Bearer jwt"},
                 ),
                 call("GET", "/items", headers={}, params={"limit": 20}),
+                call(
+                    "GET",
+                    "/items",
+                    headers={},
+                    params={"limit": 20, "q": "Perceuse", "disponible": True},
+                ),
                 call(
                     "GET",
                     "/items",

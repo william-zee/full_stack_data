@@ -10,6 +10,17 @@
   <a href="/items/new">Proposer un objet</a>
 </p>
 
+<form method="get" action="/items">
+  <label for="q">Rechercher une annonce</label>
+  <input id="q" name="q" type="text" value="{{ q }}">
+  <button type="submit">Rechercher</button>
+  <a href="/items">Réinitialiser</a>
+</form>
+
+{% if erreur_recherche %}
+  <p role="alert">{{ erreur_recherche }}</p>
+{% endif %}
+
 {% if items %}
   <table>
     <thead>
@@ -30,6 +41,10 @@
     </tbody>
   </table>
 {% else %}
-  <p>Aucun objet pour le moment.</p>
+  {% if recherche_active %}
+    <p>Aucune annonce ne correspond à votre recherche.</p>
+  {% elif not erreur_recherche %}
+    <p>Aucun objet pour le moment.</p>
+  {% endif %}
 {% endif %}
 {% endblock %}

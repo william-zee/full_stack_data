@@ -1,13 +1,17 @@
 from datetime import date
+from unittest.mock import Mock
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import event
 from sqlalchemy.orm import Session
 
+from app.core.exception import ValidationException
 from app.models.avis import Avis
 from app.models.item import Item
 from app.models.reservation import Reservation
 from app.models.user import User
+from app.services.item import ItemService
 
 
 def test_creer_un_item_nominal(client_alice: TestClient) -> None:
@@ -25,6 +29,88 @@ def test_creer_un_item_nominal(client_alice: TestClient) -> None:
     assert response.json()["titre"] == "Marteau"
     assert isinstance(response.json()["owner_id"], int)
     assert isinstance(response.json()["owner"]["id"], int)
+
+
+def test_ac_01_1_recherche_insensible_a_la_casse_dans_titre_et_description(
+    client: TestClient,
+    client_alice: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    titre = client.get("/items", params={"q": "VÉLO"})
+    description = client.get("/items", params={"q": "VITESSES"})
+    authentifie = client_alice.get("/items", params={"q": "vélo"})
+
+    assert titre.status_code == 200
+    assert [item["id"] for item in titre.json()] == [item_velo["id"]]
+    assert description.status_code == 200
+    assert [item["id"] for item in description.json()] == [item_velo["id"]]
+    assert authentifie.status_code == 200
+    assert [item["id"] for item in authentifie.json()] == [item_velo["id"]]
+
+
+@pytest.mark.parametrize("q", [None, "", " ", " \t\n "])
+def test_ac_01_2_recherche_absente_vide_ou_blanc_sans_filtre(
+    client: TestClient,
+    item_velo: dict[str, int],
+    q: str | None,
+) -> None:
+    params = {} if q is None else {"q": q}
+
+    response = client.get("/items", params=params)
+
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [item_velo["id"]]
+
+
+def test_ac_01_3_recherche_sans_correspondance_retourne_liste_vide(
+    client: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    response = client.get("/items", params={"q": "introuvable"})
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_ac_01_4_limite_de_recherche_apres_strip(
+    client: TestClient,
+    item_velo: dict[str, int],
+) -> None:
+    accepte = client.get("/items", params={"q": f" {'x' * 100} "})
+    refuse = client.get("/items", params={"q": f" {'x' * 101} "})
+
+    assert accepte.status_code == 200
+    assert refuse.status_code == 422
+    assert refuse.json()["detail"] == (
+        "La recherche ne peut pas dépasser 100 caractères."
+    )
+
+
+def test_list_items_service_normalise_q_avant_repository() -> None:
+    repository = Mock()
+    repository.list.return_value = []
+    avis_service = Mock()
+    service = ItemService(repository, avis_service)
+
+    service.list_items(q="  perceuse  ")
+
+    repository.list.assert_called_once_with(
+        limit=100,
+        skip=0,
+        q="perceuse",
+        disponible=None,
+        owner_id=None,
+    )
+
+
+def test_list_items_service_refuse_terme_nettoye_superieur_a_100_caracteres() -> None:
+    repository = Mock()
+    service = ItemService(repository, Mock())
+
+    with pytest.raises(ValidationException):
+        service.list_items(q=f" {'x' * 101} ")
+
+    repository.list.assert_not_called()
 
 
 def test_ac_03_1_reputation_publique_avec_plusieurs_avis(

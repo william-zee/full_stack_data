@@ -78,11 +78,17 @@ class ApiClient:
     def list_items(
         self,
         limit: int = 20,
+        q: str = "",
         skip: int = 0,
         mine: bool = False,
         token: str | None = None,
+        disponible: bool | None = None,
     ) -> list[dict[str, Any]]:
-        params: dict[str, int | bool] = {"limit": limit}
+        params: dict[str, int | bool | str] = {"limit": limit}
+        if q:
+            params["q"] = q
+        if disponible is not None:
+            params["disponible"] = disponible
         if mine:
             params.update(mine=True, skip=skip)
         elif skip:

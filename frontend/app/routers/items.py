@@ -63,8 +63,27 @@ def get_item_detail_context(
 
 @router.get("/items", response_class=HTMLResponse)
 def list_items_page(request: Request) -> HTMLResponse:
-    items = api_client.list_items()
-    return templates.TemplateResponse(request, "items/list.html", {"items": items})
+    q = request.query_params.get("q", "")
+    erreur_recherche = None
+    try:
+        items = api_client.list_items(q=q)
+    except ApiError as exc:
+        if exc.status_code != 422:
+            raise
+        items = []
+        erreur_recherche = "La recherche ne peut pas dépasser 100 caractères."
+
+    return templates.TemplateResponse(
+        request,
+        "items/list.html",
+        {
+            "items": items,
+            "q": q,
+            "erreur_recherche": erreur_recherche,
+            "recherche_active": bool(q.strip()) and erreur_recherche is None,
+        },
+        status_code=422 if erreur_recherche else 200,
+    )
 
 
 @router.get("/items/new", response_class=HTMLResponse)

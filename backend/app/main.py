@@ -37,6 +37,7 @@ from app.core.exception import (
     ForbiddenException,
     GearShareException,
     NotFoundException,
+    ValidationException,
 )
 from app.routers import avis, auth, items, reservations
 
@@ -52,6 +53,7 @@ STATUS_MAP = {
     ConflictException: 409,
     ForbiddenException: 403,
     EmailAlreadyUsedError: 409,
+    ValidationException: 422,
     
 }
 
