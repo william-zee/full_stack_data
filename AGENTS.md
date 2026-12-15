@@ -1,7 +1,7 @@
 # AGENTS.md — GearShare
 
 ## Stack & Arborescence
-- **Backend** (`backend/`) : Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic, PostgreSQL 15.
+- **Backend** (`backend/`) : Python, FastAPI, SQLAlchemy 2.0, Alembic, Pydantic, PostgreSQL 17.
 - **Frontend** (`frontend/`) : interface web (templates Jinja2 / statiques).
 - **Architecture en couches** (`backend/app/` ou `backend/`) :
   - `routers/` : endpoints HTTP, parsing des requêtes et schémas Pydantic uniquement.
@@ -9,7 +9,7 @@
   - `repositories/` : requêtes SQLAlchemy et accès aux données.
   - `models/` : modèles ORM SQLAlchemy (contraintes nommées).
   - `schemas/` : validation des entrées/sorties Pydantic.
-- **Tests** : `tests/` à la racine du dépôt.
+- **Tests** : `backend/tests/` et `frontend/tests/`.
 
 ## Commandes
 - **Démarrer la stack** : `docker compose up -d`

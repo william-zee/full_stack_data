@@ -2,7 +2,6 @@ from fastapi import APIRouter, Depends, Path, Query, Response, status
 from sqlalchemy.orm import Session
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 
-# ATTENTION: Adapte l'import de get_db selon ton projet (ex: app.core.database ou app.api.dependencies)
 from app.api.deps import CREDENTIALS_EXCEPTION, OptionalCurrentUser, get_db
 from app.repositories.avis import AvisRepository
 from app.repositories.item import ItemRepository
@@ -53,9 +52,6 @@ def list_items(
         owner_id=current_user.id if mine and current_user is not None else None,
     )
 
-# @router.post("", response_model=ItemRead, status_code=status.HTTP_201_CREATED)
-# def create_item(payload: ItemCreate, service: ItemService = Depends(get_item_service)):
-#     return service.create_item(payload)
 
 @router.get("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
 def get_item(item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
@@ -73,14 +69,7 @@ def get_item_reputation(
 ):
     return service.get_item_reputation(item_id)
 
-# @router.patch("/{item_id}", response_model=ItemRead, status_code=status.HTTP_200_OK)
-# def update_item(payload: ItemUpdate, item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
-#     return service.update_item(item_id, payload)
 
-# @router.delete("/{item_id}", status_code=status.HTTP_204_NO_CONTENT)
-# def delete_item(item_id: int = Path(ge=1), service: ItemService = Depends(get_item_service)):
-#     service.delete_item(item_id)
-#     return Response(status_code=status.HTTP_204_NO_CONTENT)
 from app.api.deps import CurrentUser
 
 # GET /items et GET /items/{item_id} restent inchangés (publics)

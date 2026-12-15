@@ -1,3 +1,5 @@
+from datetime import date
+
 from app.repositories.reservation import ReservationRepository
 from app.repositories.item import ItemRepository
 from app.schemas.reservation import ReservationCreate, ReservationUpdate
@@ -34,6 +36,9 @@ class ReservationService:
         item = self.item_repo.get(payload.item_id)
         if not item:
             raise NotFoundException("L'objet demandé n'existe pas.")
+
+        if item.owner_id == borrower_id:
+            raise ConflictException("Vous ne pouvez pas réserver votre propre objet.")
 
         # Règle 2 : L'item doit être disponible
         if not item.disponible:
@@ -91,6 +96,9 @@ class ReservationService:
             raise ConflictException(
                 "Impossible de clôturer une réservation qui n'est plus active."
             )
+
+        if reservation.date_debut > date.today():
+            raise ConflictException("Impossible de clôturer un prêt qui n'a pas commencé.")
 
         reservation.statut = "terminee"
         return reservation

@@ -30,7 +30,7 @@
               <li>
                 Du {{ reservation.date_debut }} au {{ reservation.date_fin }}
                 — Statut : {{ reservation.statut }}
-                {% if reservation.statut == "active" %}
+                {% if reservation.statut == "active" and reservation.date_debut <= aujourd_hui %}
                   <form method="post" action="/reservations/{{ reservation.id }}/cloturer">
                     <input type="hidden" name="item_id" value="{{ item.id }}">
                     <input type="hidden" name="retour" value="/mon-espace">
