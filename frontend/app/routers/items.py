@@ -1,4 +1,5 @@
 # frontend/app/routers/items.py
+from datetime import date
 from typing import Annotated, Any
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -34,6 +35,7 @@ def get_item_detail_context(
     for reservation in reservations:
         reservation["peut_cloturer"] = (
             reservation["statut"] == "active"
+            and reservation["date_debut"] <= date.today().isoformat()
             and user_id is not None
             and item["owner_id"] == user_id
         )

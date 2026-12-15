@@ -18,7 +18,7 @@ class OwnerRead(BaseModel):
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=12, max_length=128)
-    display_name: str = Field(min_length=1, max_length=100)
+    display_name: str = Field(min_length=1, max_length=80)
 
 
 class UserRead(BaseModel):

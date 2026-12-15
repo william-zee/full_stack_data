@@ -1,10 +1,14 @@
 from typing import Any
 from fastapi.testclient import TestClient
 
+from datetime import date
 from typing import Any
+
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
 from app.models.reservation import Reservation
+from app.models.user import User
 
 
 def test_annuler_une_reservation_deja_annulee_renvoie_409(
@@ -129,26 +133,27 @@ def test_ac_02_3_et_03_4_liste_reservations_mine_exclut_les_tiers(
 
 def test_reservation_mine_ne_duplique_pas_une_reservation_avec_deux_roles(
     client_alice: TestClient,
+    db_session: Session,
+    alice: User,
     item_velo: dict[str, int],
 ) -> None:
-    created = client_alice.post(
-        "/reservations",
-        json={
-            "item_id": item_velo["id"],
-            "date_debut": "2027-01-01",
-            "date_fin": "2027-01-02",
-        },
+    # Insertion directe : l'API interdit désormais de réserver son propre objet,
+    # mais des réservations de ce type peuvent déjà exister en base.
+    reservation = Reservation(
+        item_id=item_velo["id"],
+        borrower_id=alice.id,
+        date_debut=date(2027, 1, 1),
+        date_fin=date(2027, 1, 2),
     )
-    assert created.status_code == 201
+    db_session.add(reservation)
+    db_session.flush()
 
     response = client_alice.get("/reservations?mine=true")
 
     assert response.status_code == 200
-    matches = [
-        item for item in response.json() if item["id"] == created.json()["id"]
-    ]
+    matches = [item for item in response.json() if item["id"] == reservation.id]
     assert len(matches) == 1
-    assert matches[0]["borrower_id"] == created.json()["borrower_id"]
+    assert matches[0]["borrower_id"] == alice.id
 
 
 # from datetime import date

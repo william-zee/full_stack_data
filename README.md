@@ -8,7 +8,7 @@ Compose.
 
 - **Backend :** Python, FastAPI, Pydantic et SQLAlchemy 2.0, organisé en couches
   (routeurs, services, repositories et modèles).
-- **Base de données :** PostgreSQL 15 ; Alembic applique les migrations au démarrage.
+- **Base de données :** PostgreSQL 17 ; Alembic applique les migrations au démarrage.
 - **Frontend :** application web Python avec templates Jinja2.
 - **Exécution :** Docker Compose orchestre PostgreSQL, les migrations, le backend et le frontend.
 

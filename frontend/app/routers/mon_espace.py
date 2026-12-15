@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 from fastapi import APIRouter, Request
@@ -72,6 +73,7 @@ def mon_espace_page(request: Request, token: AccessToken) -> Response:
         "mon_espace.html",
         {
             "user_id": user_id,
+            "aujourd_hui": date.today().isoformat(),
             "items": items,
             "reservations_by_item": reservations_by_item,
             "borrower_reservations": borrower_reservations,

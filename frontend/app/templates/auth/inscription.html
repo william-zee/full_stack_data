@@ -18,7 +18,7 @@
 
 <form method="post" action="/inscription">
   <label for="display_name">Nom affiché</label>
-  <input type="text" id="display_name" name="display_name" required minlength="2"
+  <input type="text" id="display_name" name="display_name" required minlength="2" maxlength="80"
          value="{{ display_name if display_name is defined and display_name else '' }}">
 
   <label for="email">Adresse e-mail</label>
