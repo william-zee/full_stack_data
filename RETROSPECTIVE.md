@@ -93,3 +93,14 @@ existe : le code, les assertions et le parcours effectif doivent être vérifié
   fonctionnalités livrées, comme proposé dans leurs fiches.
 - Prioriser les évolutions après retour des utilisateurs ; pour les avis, la modération et le
   traitement des signalements restent notamment hors du MVP actuel.
+
+
+## 5. Dernière passe de vérification (décembre 2026)
+
+Une vérification du dépôt avec Claude a relevé ce que mes revues précédentes avaient manqué :
+PostgreSQL 15 au lieu de 17, des erreurs 500 sur des saisies invalides, la réservation de son
+propre objet et la clôture d'un prêt futur (donc de faux avis possibles).
+
+- Pourquoi je ne l'avais pas vu : mes revues et tests manuels précédents validaient surtout le parcours nominal (publication d'annonce, réservation valide par un autre utilisateur, clôture et avis) et la structure du code, sans tester les caractères spéciaux SQL (`%`, `_`), les cas limites métier (auto-réservation, clôture avant la date de début du prêt) ni la cohérence de la version PostgreSQL dans `docker-compose.yml`.
+- Ce que j'ai vérifié moi-même après correction : j'ai relu l'intégralité du diff de la branche `fix/retours-revue`, exécuté les 86 tests backend et 34 tests frontend sous Docker, puis testé manuellement sur `localhost:8080` la recherche avec `%`, le refus d'auto-réservation et le cycle complet d'un prêt démarrant le jour même jusqu'au dépôt de l'avis.
+- Ce que je ferais autrement : intégrer systématiquement une grille de cas limites dès la rédaction des fiches et des revues (saisies invalides, jokers SQL en recherche, actions interdites sur ses propres ressources, cohérence temporelle des états) et contrôler les versions d'images dans `docker-compose.yml` dès le démarrage du projet.
