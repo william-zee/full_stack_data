@@ -1,7 +1,7 @@
 # frontend/app/main.py
 from urllib.parse import quote
 from fastapi import FastAPI, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, Response
+from fastapi.responses import RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from app.api_client import ApiError

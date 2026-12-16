@@ -8,7 +8,6 @@ from app.core.security import create_access_token
 from app.schemas.user import TokenResponse, UserCreate, UserRead
 from app.services import auth as auth_service
 from app.api.deps import CurrentUser
-from app.schemas.user import UserRead
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 

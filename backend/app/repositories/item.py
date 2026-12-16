@@ -21,11 +21,13 @@ class ItemRepository:
     ) -> List[Item]:
         stmt = select(Item).options(selectinload(Item.owner))
         if q:
-            terme = f"%{q}%"
+            # % et _ saisis par l'utilisateur sont cherchés littéralement.
+            echappe = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+            terme = f"%{echappe}%"
             stmt = stmt.where(
                 or_(
-                    Item.titre.ilike(terme),
-                    Item.description.ilike(terme),
+                    Item.titre.ilike(terme, escape="\\"),
+                    Item.description.ilike(terme, escape="\\"),
                 )
             )
         if disponible is not None:

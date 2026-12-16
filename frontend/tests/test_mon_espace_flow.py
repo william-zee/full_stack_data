@@ -125,6 +125,21 @@ class MonEspaceFlowTests(unittest.TestCase):
         )
         self.assertIn('href="/items">Découvrir le catalogue</a>', response.text)
 
+    def test_ac_02_2_conflit_de_cloture_retourne_vers_mon_espace(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+
+        with patch.object(
+            api_client, "close_reservation", side_effect=ApiError(409, "conflit")
+        ):
+            response = self.client.post(
+                "/reservations/23/cloturer",
+                data={"item_id": 1, "retour": "/mon-espace"},
+                follow_redirects=False,
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(response.headers["location"], "/mon-espace?erreur=409")
+
     def test_ac_02_2_preteur_voit_cloture_pour_reservation_active(self) -> None:
         self.client.cookies.set("access_token", display_token(10))
 

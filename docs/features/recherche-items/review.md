@@ -22,3 +22,7 @@
 - **AGENTS.md et sécurité :** aucune identité utilisateur n’est lue depuis le corps d’une requête. Les routes d’écriture et leurs protections ne sont pas modifiées ; la consultation reste publique.
 - **Base de données et périmètre :** aucun changement de schéma ni migration n’est nécessaire. Les changements restent dans le périmètre de la fiche et du plan.
 - **Couverture et validation :** les tests backend couvrent chaque critère d’acceptation, et les tests frontend couvrent le formulaire, les résultats, l’état vide et l’erreur de validation. `docker compose run --rm backend pytest -q` : **66 réussis**. `docker compose run --rm frontend python -m unittest discover -s tests` : **16 réussis**. Les avertissements de dépréciation observés ne sont pas bloquants.
+
+## Suivi du 16/12/2026
+
+Jokers `%` et `_` : corrigé avec Claude (échappement dans le repository, test ajouté).

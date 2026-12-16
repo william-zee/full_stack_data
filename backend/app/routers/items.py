@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Path, Query, Response, status
+from fastapi import APIRouter, Depends, Path, Query, status
 from sqlalchemy.orm import Session
 from app.schemas.item import ItemCreate, ItemRead, ItemUpdate
 

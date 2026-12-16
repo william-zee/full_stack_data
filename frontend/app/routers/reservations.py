@@ -116,6 +116,11 @@ def cloturer_reservation(
     try:
         api_client.close_reservation(reservation_id, token=token)
     except ApiError as exc:
+        if exc.status_code == 409 and retour == "/mon-espace":
+            return RedirectResponse(
+                action_redirect_url(item_id, retour, "erreur=409"),
+                status_code=status.HTTP_303_SEE_OTHER,
+            )
         if exc.status_code in MESSAGES_ACTION:
             return render_action_error(request, item_id, token, exc.status_code)
         raise
