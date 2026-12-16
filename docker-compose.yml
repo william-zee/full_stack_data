@@ -1,8 +1,6 @@
 services:
   db:
     image: postgres:17-alpine
-    ports:
-      - "5432:5432"
     environment:
       - POSTGRES_USER=${POSTGRES_USER}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
@@ -15,7 +13,7 @@ services:
       timeout: 5s
       retries: 10
   migrate:
-    build: 
+    build:
       context: ./backend
       dockerfile: Dockerfile
     env_file:
@@ -27,7 +25,6 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    
     command: alembic upgrade head
   backend:
     build:
