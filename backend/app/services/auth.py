@@ -1,7 +1,6 @@
 from sqlalchemy.orm import Session
 from app.core.security import hash_password, verify_password
 from app.core.exception import EmailAlreadyUsedError
-from app.core.security import hash_password, verify_password
 from app.models.user import User
 from app.repositories import user as user_repo
 from app.schemas.user import UserCreate

@@ -18,3 +18,7 @@
 - Les visiteurs sont redirigés vers `/connexion`. La pagination, les erreurs API, les retours d’action et les liens d’avis sont pris en compte.
 - Aucun changement de base de données ni migration destructive n’a été relevé.
 - Vérification exécutée : `docker compose run --rm backend pytest` — **64 réussis** ; `docker compose run --rm frontend python -m unittest discover -s tests` — **29 réussis**.
+
+## Suivi du 16/12/2026
+
+Retour après conflit de clôture : corrigé avec Claude (redirection vers `/mon-espace?erreur=409`, test ajouté).

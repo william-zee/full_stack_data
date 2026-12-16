@@ -289,3 +289,15 @@ def test_liste_items_publique_conserve_son_comportement(
 
 # def test_item_update_sans_champ_est_vide() -> None:
 #     assert ItemUpdate().model_dump(exclude_unset=True) == {}
+
+
+@pytest.mark.parametrize("terme", ["%", "_", "\\"])
+def test_ac_01_1_recherche_traite_les_jokers_comme_du_texte(
+    client_alice: TestClient, terme: str
+) -> None:
+    for titre in ("Perceuse", f"Lot {terme} special"):
+        client_alice.post("/items", json={"titre": titre, "tarif_jour": 5})
+
+    response = client_alice.get("/items", params={"q": terme})
+
+    assert [item["titre"] for item in response.json()] == [f"Lot {terme} special"]
