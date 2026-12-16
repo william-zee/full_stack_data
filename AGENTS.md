@@ -13,7 +13,7 @@
 
 ## Commandes
 - **Démarrer la stack** : `docker compose up -d`
-- **Lancer les tests** : `docker compose run --rm backend pytest`
+- **Lancer les tests (stack démarrée)** : `docker compose exec backend pytest` et `docker compose exec frontend python -m unittest discover -s tests`
 - **Créer une migration** : `docker compose run --rm backend alembic revision --autogenerate -m "<message>"`
 - **Appliquer les migrations** : `docker compose run --rm backend alembic upgrade head`
 

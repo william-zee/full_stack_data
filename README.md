@@ -28,19 +28,31 @@ Compose.
 
 Depuis la racine du dépôt, créez le fichier de configuration local si nécessaire :
 
+```sh
+cp .env.example .env
+```
+
+Sur Windows (PowerShell) :
+
 ```powershell
 Copy-Item .env.example .env
 ```
 
-Pour repartir d'une base vierge et reconstruire la stack :
+Démarrez ensuite la stack :
+
+```sh
+docker compose up -d --build
+```
+
+Pour repartir d'une base vierge et reconstruire la stack (cette commande supprime aussi les
+volumes Docker, donc les données locales de la base) :
 
 ```sh
 docker compose down -v && docker compose up -d --build
 ```
 
-Cette commande supprime aussi les volumes Docker, donc les données locales de la base. Configurez
-les valeurs de `.env` pour votre environnement ; les valeurs d'exemple ne conviennent qu'à un
-usage local.
+Configurez les valeurs de `.env` pour votre environnement ; les valeurs d'exemple ne conviennent
+qu'à un usage local.
 
 Le service `migrate` attend que PostgreSQL soit prêt et applique les migrations avant le
 démarrage du backend. L'interface est disponible sur

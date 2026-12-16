@@ -44,12 +44,15 @@ itérations dans [docs/features/](docs/features/).
   actions de réservation et le parcours d'avis déjà livrés, sans dupliquer leur logique. La
   solution a réutilisé ces parcours existants et coordonné les filtres serveur, le lien vers le
   détail de l'annonce et les retours après action. La relecture croisée a néanmoins identifié un
-  cas restant : après un conflit de clôture depuis « Mon espace », le retour se fait vers le détail
-  plutôt que vers « Mon espace ». Ce défaut mineur est consigné dans le rapport et n'est pas
-  présenté comme corrigé.
-- **Recherche SQL :** la relecture a aussi relevé que `%` et `_` saisis dans un terme sont
-  interprétés comme des jokers SQL `LIKE`. Cette limite et l'ajout de tests de caractères
-  littéraux restent à traiter.
+  cas restant : après un conflit de clôture depuis « Mon espace », le retour se faisait vers le
+  détail plutôt que vers « Mon espace ». Ce défaut a été corrigé lors de la passe suivante
+  (`fix/retours-revue`) : un conflit `409` redirige désormais vers `/mon-espace?erreur=409`, avec
+  un test dédié dans `frontend/tests/test_mon_espace_flow.py`.
+- **Recherche SQL :** la relecture a aussi relevé que `%` et `_` saisis dans un terme étaient
+  interprétés comme des jokers SQL `LIKE`. Ce point a été corrigé lors de la passe suivante
+  (`fix/retours-revue`) par échappement de `\`, `%` et `_` avec `escape="\\"` dans
+  `backend/app/repositories/item.py`, accompagné de tests paramétrés dans
+  `backend/tests/test_items.py`.
 - **Démarrage à froid :** après suppression des volumes, les tests backend échouaient si la base
   de test n'existait pas encore ; les tests frontend ne trouvaient pas leur dossier `tests` dans
   l'image. Le scénario a été reproduit, puis la création de la base de test dans
@@ -82,9 +85,9 @@ existe : le code, les assertions et le parcours effectif doivent être vérifié
 
 ## 4. Améliorations envisagées
 
-- Corriger les deux points encore signalés en relecture : le retour après un conflit de clôture
-  depuis « Mon espace » et l'interprétation des jokers `%` et `_` dans la recherche ; ajouter les
-  tests de non-régression correspondants.
+- *(Traité dans `fix/retours-revue`)* La redirection après un conflit `409` de clôture depuis
+  « Mon espace » et l'échappement des jokers `%`, `_` et `\` dans la recherche sont désormais
+  corrigés et testés.
 - Compléter les tests d'intégration couvrant un parcours complet entre catalogue, réservation,
   clôture, avis et « Mon espace », en complément des tests backend et frontend unitaires.
 - Ajouter une vérification automatisée en intégration continue du démarrage avec une base vierge,
