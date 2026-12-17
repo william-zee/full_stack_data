@@ -83,6 +83,25 @@ La validation humaine reste indispensable pour :
 Un plan ou une suite de tests générés ne prouvent pas à eux seuls que le comportement attendu
 existe : le code, les assertions et le parcours effectif doivent être vérifiés.
 
+### Arbitrages, recadrages et itérations notables
+
+- **Refus d'un alias `/login` et cadrage strict (`mon-espace`) :** la demande initiale évoquait
+  une redirection vers `/login`, mais la route existante `/connexion` a été conservée sans créer
+  d'alias `/login`. Le périmètre a également été maintenu fermé (pas de migration, pas de nouvelle
+  route API, exclusion de l'édition/suppression d'annonce, du profil et des statistiques avancées)
+  avec un filtrage serveur indépendant par rôle (`owner_id` / `borrower_id`). Un premier passage
+  de tests frontend exécuté sur l'ancienne image Docker a aussi demandé d'aligner l'assertion sur
+  `/connexion?suivant=/mon-espace` puis de reconstruire les images.
+- **Ajustement manuel du plan et itérations (`avis`) :** le plan produit par `planificateur` a
+  dû être corrigé manuellement sur les chemins de fichiers (`backend/app/` et `backend/tests/`),
+  et la fonctionnalité a demandé 5 étapes incrémentales suivies d'une passe de stabilisation
+  (doublon `ItemRead`, fixture de session dans `test_reservations.py`, contexte d'erreur `409`
+  dans `items/detail.html` et tests frontend).
+- **Clarification d'un cas limite avant implémentation (`recherche-items`) :** le suivi a demandé
+  5 prompts distincts (fiche, plan, décision sur la longueur, implémentation, relecture) ; un
+  arbitrage explicite a dû préciser le comportement de `strip()` avant la limite de 100 caractères
+  (filtre ignoré si vide après `strip()`, erreur `422` au-delà de 100 caractères).
+
 ## 4. Améliorations envisagées
 
 - *(Traité dans `fix/retours-revue`)* La redirection après un conflit `409` de clôture depuis
@@ -96,7 +115,6 @@ existe : le code, les assertions et le parcours effectif doivent être vérifié
   fonctionnalités livrées, comme proposé dans leurs fiches.
 - Prioriser les évolutions après retour des utilisateurs ; pour les avis, la modération et le
   traitement des signalements restent notamment hors du MVP actuel.
-
 
 ## 5. Dernière passe de vérification (décembre 2026)
 
