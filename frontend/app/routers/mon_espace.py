@@ -8,6 +8,32 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from app.api_client import ApiError, api_client
 from app.deps import AccessToken
 from app.templating import templates
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+MOIS_FR = (
+    "", "janv.", "févr.", "mars", "avr.", "mai", "juin",
+    "juil.", "août", "sept.", "oct.", "nov.", "déc.",
+)
+
+def format_date_fr(value: str | datetime | None) -> str:
+    if not value:
+        return ""
+    try:
+        dt = (
+            datetime.fromisoformat(value.replace("Z", "+00:00"))
+            if isinstance(value, str)
+            else value
+        )
+    except ValueError:
+        return str(value)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    try:
+        dt = dt.astimezone(ZoneInfo("Europe/Paris"))
+    except ZoneInfoNotFoundError:
+        pass
+    return f"{dt.day} {MOIS_FR[dt.month]} {dt.year}"
 
 router = APIRouter()
 PAGE_SIZE = 100
@@ -147,5 +173,5 @@ def mon_espace_page(request: Request, token: AccessToken) -> Response:
     return templates.TemplateResponse(
         request,
         "mon_espace.html",
-        context,
+        {**context, "format_date_fr": format_date_fr},
     )
