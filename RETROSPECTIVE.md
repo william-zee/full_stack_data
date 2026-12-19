@@ -161,4 +161,4 @@ Sur un clone vierge temporaire (`cp .env.example .env`, base PostgreSQL neuve, `
 - `docker compose run --rm backend pytest` → **127 passed, 3 warnings** en 23,77 s (`41` tests `avis-emprunteur` + `86` V1).
 - `python -m unittest discover -s tests` (dans `frontend/`) → **45 tests OK** en 0,389 s (`11` nouveaux + `34` V1).
 - `backend/Dockerfile` ne copie pas `alembic/` ni `tests/` : le lancement des migrations et de `pytest` dépend du volume `./backend:/code` de `docker-compose.yml`.
-- Contrôle visuel effectué sur `/items` (ce qui a détecté puis validé la correction CSS) ; le parcours interactif complet sur `/mon-espace` (clôture, dépôt d'un avis emprunteur, rechargement) reste à confirmer manuellement si non exécuté.
+- Recette manuelle navigateur validée le 19 décembre 2026 : rendu CSS sur `/items` et parcours complet sur `/mon-espace` (clôture, dépôt d'avis emprunteur, rechargement `Ctrl+F5`, réputation et dates en français, aucune erreur console).
