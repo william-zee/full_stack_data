@@ -27,3 +27,10 @@ class Reservation(Base):
         passive_deletes=True,
         uselist=False,
     )
+    avis_emprunteur = relationship(
+        "AvisEmprunteur",
+        back_populates="reservation",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        uselist=False,
+    )
