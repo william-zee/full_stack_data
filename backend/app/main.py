@@ -9,7 +9,7 @@ from app.core.exception import (
     NotFoundException,
     ValidationException,
 )
-from app.routers import avis, auth, items, reservations
+from app.routers import avis, avis_emprunteur, auth, items, reservations
 
 app = FastAPI()
 
@@ -17,6 +17,7 @@ app.include_router(auth.router)
 app.include_router(items.router)
 app.include_router(reservations.router)
 app.include_router(avis.router)
+app.include_router(avis_emprunteur.router)
 
 STATUS_MAP = {
     NotFoundException: 404,

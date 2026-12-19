@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from app.api_client import ApiError, api_client
 from app.deps import AccessToken
 from app.routers.items import MESSAGES_ACTION, get_item_detail_context
+from app.routers.mon_espace import ERREURS_DEPOT_AVIS, mon_espace_context
 from app.templating import templates
 
 router = APIRouter()
@@ -167,4 +168,50 @@ def deposer_avis(
     return RedirectResponse(
         f"/items/{item_id}?avis=ok",
         status_code=status.HTTP_303_SEE_OTHER,
+    )
+
+
+@router.post("/reservations/{reservation_id}/avis-emprunteur")
+def deposer_avis_emprunteur(
+    reservation_id: int,
+    token: AccessToken,
+    item_id: Annotated[int, Form()],
+    note: Annotated[str | None, Form()] = None,
+    commentaire: Annotated[str, Form()] = "",
+) -> Response:
+    note_value: int | str | None = None
+    if note is not None:
+        try:
+            note_value = int(note)
+        except ValueError:
+            note_value = note
+
+    try:
+        api_client.create_avis_emprunteur(
+            reservation_id,
+            note=note_value,
+            commentaire=commentaire,
+            token=token,
+        )
+    except ApiError as exc:
+        if exc.status_code == 401:
+            response = RedirectResponse(
+                url="/connexion?suivant=/mon-espace&erreur=session_expiree",
+                status_code=303,
+            )
+            response.delete_cookie(key="access_token", path="/")
+            return response
+        if exc.status_code in ERREURS_DEPOT_AVIS:
+            return RedirectResponse(
+                url=(
+                    f"/mon-espace?avis_emprunteur_erreur={exc.status_code}"
+                    f"&reservation_id={reservation_id}"
+                ),
+                status_code=303,
+            )
+        raise
+
+    return RedirectResponse(
+        url="/mon-espace?avis_emprunteur=ok",
+        status_code=303,
     )

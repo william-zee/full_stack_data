@@ -14,6 +14,22 @@
 {% if request.query_params.get("erreur") == "409" %}
   <p class="alerte alerte-erreur">Cette réservation n'est plus active.</p>
 {% endif %}
+{% if request.query_params.get("avis_emprunteur") == "ok" %}
+  <p class="alerte alerte-succes">Votre avis sur l'emprunteur a bien été enregistré.</p>
+{% endif %}
+{% set code_erreur_avis = request.query_params.get("avis_emprunteur_erreur") %}
+{% if code_erreur_avis %}
+  {% set message_erreur_avis = {
+    "403": "Vous n'êtes pas autorisé à déposer un avis pour cette réservation.",
+    "404": "Cette réservation n'existe plus.",
+    "409": "Un avis existe déjà ou cette réservation n'est plus terminée.",
+    "422": "La note doit être un nombre entier compris entre 1 et 5."
+  }.get(code_erreur_avis, "L'avis n'a pas pu être enregistré.") %}
+  <p class="alerte alerte-erreur" role="alert">{{ message_erreur_avis }}</p>
+{% endif %}
+{% if erreur_avis_emprunteur %}
+  <p class="alerte alerte-erreur" role="alert">{{ erreur_avis_emprunteur }}</p>
+{% endif %}
 
 <section aria-labelledby="mes-annonces">
   <h2 id="mes-annonces">Mes annonces</h2>
@@ -30,6 +46,76 @@
               <li>
                 Du {{ reservation.date_debut }} au {{ reservation.date_fin }}
                 — Statut : {{ reservation.statut }}
+                {% if reservation.statut in ["active", "terminee"] %}
+                  {% set reputation = reputations_par_reservation.get(reservation.id) %}
+                  {% if reputation %}
+                    <section class="reputation" aria-label="Réputation de l'emprunteur">
+                      <h5>Réputation de l'emprunteur</h5>
+                      {% if reputation.nombre %}
+                        <p>
+                          Moyenne : {{ "%.1f"|format(reputation.moyenne) }} / 5
+                          — {{ reputation.nombre }} avis
+                        </p>
+                      {% else %}
+                        <p>Aucun avis.</p>
+                      {% endif %}
+                      {% if reputation.commentaires %}
+                        <h6>Commentaires reçus</h6>
+                        <ul>
+                          {% for commentaire in reputation.commentaires %}
+                            <li>
+                              <strong>{{ commentaire.note }} / 5</strong>
+                              — {{ commentaire.commentaire }}
+                              <time datetime="{{ commentaire.created_at }}">
+                                ({{ commentaire.created_at }})
+                              </time>
+                            </li>
+                          {% endfor %}
+                        </ul>
+                      {% endif %}
+                    </section>
+                  {% else %}
+                    <p>Aucun avis.</p>
+                  {% endif %}
+                {% endif %}
+                {% if reservation.statut == "terminee" %}
+                  {% set avis_depose = avis_emprunteur_par_reservation.get(reservation.id) %}
+                  {% if avis_depose %}
+                    <div class="avis-publie">
+                      <h5>Votre avis sur cet emprunteur</h5>
+                      <p>Note : {{ avis_depose.note }} / 5</p>
+                      {% if avis_depose.commentaire %}
+                        <p>{{ avis_depose.commentaire }}</p>
+                      {% endif %}
+                      <time datetime="{{ avis_depose.created_at }}">
+                        Déposé le {{ avis_depose.created_at }}
+                      </time>
+                    </div>
+                  {% else %}
+                    <form
+                      method="post"
+                      action="/reservations/{{ reservation.id }}/avis-emprunteur"
+                      class="form-avis"
+                      data-avis-emprunteur
+                    >
+                      <input type="hidden" name="item_id" value="{{ item.id }}">
+                      <label for="note-emprunteur-{{ reservation.id }}">Votre note (1 à 5)</label>
+                      <select id="note-emprunteur-{{ reservation.id }}" name="note" required>
+                        <option value="">Choisir une note</option>
+                        {% for note in range(1, 6) %}
+                          <option value="{{ note }}">{{ note }} / 5</option>
+                        {% endfor %}
+                      </select>
+                      <label for="commentaire-emprunteur-{{ reservation.id }}">Commentaire (facultatif)</label>
+                      <textarea
+                        id="commentaire-emprunteur-{{ reservation.id }}"
+                        name="commentaire"
+                        rows="3"
+                      ></textarea>
+                      <button type="submit">Déposer mon avis</button>
+                    </form>
+                  {% endif %}
+                {% endif %}
                 {% if reservation.statut == "active" and reservation.date_debut <= aujourd_hui %}
                   <form method="post" action="/reservations/{{ reservation.id }}/cloturer">
                     <input type="hidden" name="item_id" value="{{ item.id }}">
@@ -78,4 +164,8 @@
     <a href="/items">Découvrir le catalogue</a>
   {% endif %}
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script defer src="{{ url_for('static', path='mon-espace.js') }}"></script>
 {% endblock %}

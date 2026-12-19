@@ -8,6 +8,7 @@ import jwt
 from app.core.config import settings
 
 ALGORITHM = "pbkdf2_sha256"
+JWT_LEEWAY_SECONDS = 5
 ITERATIONS = 600_000
 SALT_BYTES = 16
 
@@ -46,4 +47,5 @@ def decode_access_token(token: str) -> dict:
         token,
         settings.JWT_SECRET,
         algorithms=[JWT_ALGORITHM],
+        leeway=JWT_LEEWAY_SECONDS,
     )

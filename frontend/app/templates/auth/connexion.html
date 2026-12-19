@@ -9,6 +9,9 @@
 {% if request.query_params.get("inscrit") == "1" %}
   <p class="alerte alerte-succes">Compte créé avec succès. Vous pouvez vous connecter.</p>
 {% endif %}
+{% if request.query_params.get("erreur") == "session_expiree" %}
+  <p class="alerte alerte-erreur" role="alert">Votre session a expiré. Reconnectez-vous pour continuer.</p>
+{% endif %}
 
 {% if erreur is defined and erreur %}
   <p class="alerte alerte-erreur">{{ erreur }}</p>
