@@ -1,88 +1,268 @@
-/* app/static/style.css */
-:root {
-  --couleur-principale: #1d4ed8;
-  --couleur-texte: #1f2937;
-  --couleur-bordure: #d1d5db;
+/* --- Mon espace (V2 : avis emprunteur & cartes réservations) --- */
+.mon-espace h2 {
+  margin: 1.75rem 0 0.75rem;
 }
 
-body {
+.carte-annonce {
+  margin-bottom: 1.25rem;
+  padding: 1.25rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  background: #ffffff;
+}
+
+.annonce-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.annonce-entete h3 {
   margin: 0;
-  font-family: system-ui, sans-serif;
-  line-height: 1.5;
-  color: var(--couleur-texte);
 }
 
-main {
-  max-width: 960px;
-  margin: 0 auto;      /* centre le contenu */
-  padding: 1rem;
-}
-
-nav {
-  display: flex;       /* aligne les liens sur une ligne */
-  gap: 1.5rem;
-  padding: 1rem;
-  background: var(--couleur-principale);
-}
-
-nav a {
-  color: white;
+.annonce-entete a {
+  color: var(--couleur-principale);
   text-decoration: none;
 }
 
-table {
-  width: 100%;
-  border-collapse: collapse;
+.annonce-entete a:hover {
+  text-decoration: underline;
 }
 
-th, td {
-  padding: 0.5rem;
-  border-bottom: 1px solid var(--couleur-bordure);
-  text-align: left;
+.annonce-tarif {
+  font-weight: 600;
+  color: #374151;
 }
 
-form {
+.sous-titre-section {
+  margin: 1rem 0 0.6rem;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+}
+
+.liste-reservations {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.carte-reservation {
+  padding: 0.9rem 1rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+
+.reservation-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.reservation-periode {
+  font-weight: 500;
+  color: var(--couleur-texte);
+}
+
+.reservation-lien-annonce {
+  font-weight: 600;
+  color: var(--couleur-principale);
+  text-decoration: none;
+}
+
+.reservation-lien-annonce:hover {
+  text-decoration: underline;
+}
+
+.badge-statut {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.badge-active {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.badge-terminee {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-annulee {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.bloc-avis-wrap {
+  margin-top: 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #ffffff;
+  overflow: hidden;
+}
+
+.reputation-emprunteur {
+  padding: 0.85rem 1rem;
+}
+
+.mon-espace .avis-publie {
+  margin-top: 0;
+  padding: 0.85rem 1rem;
+  border-top: 1px solid #e5e7eb;
+  background: #fcfcfd;
+}
+
+.ligne-resume {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.ligne-resume h5,
+.form-avis-titre {
+  margin: 0;
+  font-size: 0.95rem;
+  color: #111827;
+}
+
+.reputation-score,
+.avis-note,
+.meta-vide {
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.avis-note {
+  margin-top: 0.35rem;
+}
+
+.etoiles {
+  color: #d97706;
+  letter-spacing: 0.05em;
+  margin-right: 0.35rem;
+}
+
+.meta-separateur {
+  margin: 0 0.3rem;
+  color: #9ca3af;
+}
+
+.meta-count,
+.meta-date,
+.meta-vide {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+
+.avis-commentaire {
+  margin: 0.45rem 0 0;
+  padding: 0.55rem 0.75rem;
+  border-left: 3px solid var(--couleur-principale);
+  background: #f3f4f6;
+  border-radius: 0 6px 6px 0;
+  color: #1f2937;
+}
+
+.commentaires-details {
+  margin-top: 0.65rem;
+}
+
+.commentaires-details summary {
+  cursor: pointer;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--couleur-principale);
+  user-select: none;
+}
+
+.liste-commentaires {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
   display: grid;
   gap: 0.5rem;
-  max-width: 400px;
 }
 
-button {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  background: var(--couleur-principale);
-  color: white;
-  cursor: pointer;
+.commentaire-item {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f9fafb;
 }
 
-.alerte        { padding: 0.75rem; border-radius: 4px; }
-.alerte-erreur { background: #fee2e2; color: #991b1b; }
-.alerte-succes { background: #dcfce7; color: #166534; }
+.commentaire-entete {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.88rem;
+}
 
-.reputation {
-  margin: 1.5rem 0;
-  padding: 1rem;
+.commentaire-texte {
+  margin: 0.35rem 0 0;
+  color: #1f2937;
+}
+
+.mon-espace .form-avis {
+  margin-top: 0;
+  padding: 0.9rem 1rem;
+  border-top: 1px solid #e5e7eb;
+  max-width: 460px;
+}
+
+.mon-espace .form-avis label {
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: #374151;
+}
+
+.mon-espace .form-avis select,
+.mon-espace .form-avis textarea {
   border: 1px solid var(--couleur-bordure);
   border-radius: 6px;
+  font: inherit;
+  background: #ffffff;
 }
 
-.reputation h2 {
-  margin-top: 0;
+.mon-espace button[disabled] {
+  opacity: 0.65;
+  cursor: not-allowed;
 }
 
-.form-action,
-.form-avis {
-  margin-top: 0.75rem;
+.btn-secondaire {
+  background: #ffffff;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
 }
 
-.form-avis textarea,
-.form-avis select {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 0.5rem;
+.reservation-action-lien {
+  margin: 0.6rem 0 0;
+  font-size: 0.9rem;
 }
 
-.avis-publie {
-  margin-top: 0.75rem;
+.reservation-action-lien a {
+  color: var(--couleur-principale);
+  text-decoration: none;
+}
+
+.reservation-action-lien a:hover {
+  text-decoration: underline;
 }

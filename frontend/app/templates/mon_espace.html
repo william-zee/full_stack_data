@@ -3,167 +3,209 @@
 {% block title %}Mon espace — GearShare{% endblock %}
 
 {% block content %}
-<h1>Mon espace</h1>
+<div class="mon-espace">
+  <h1>Mon espace</h1>
 
-{% if request.query_params.get("annulation") == "ok" %}
-  <p class="alerte alerte-succes">La réservation a bien été annulée.</p>
-{% endif %}
-{% if request.query_params.get("cloture") == "ok" %}
-  <p class="alerte alerte-succes">Le prêt a bien été clôturé.</p>
-{% endif %}
-{% if request.query_params.get("erreur") == "409" %}
-  <p class="alerte alerte-erreur">Cette réservation n'est plus active.</p>
-{% endif %}
-{% if request.query_params.get("avis_emprunteur") == "ok" %}
-  <p class="alerte alerte-succes">Votre avis sur l'emprunteur a bien été enregistré.</p>
-{% endif %}
-{% set code_erreur_avis = request.query_params.get("avis_emprunteur_erreur") %}
-{% if code_erreur_avis %}
-  {% set message_erreur_avis = {
-    "403": "Vous n'êtes pas autorisé à déposer un avis pour cette réservation.",
-    "404": "Cette réservation n'existe plus.",
-    "409": "Un avis existe déjà ou cette réservation n'est plus terminée.",
-    "422": "La note doit être un nombre entier compris entre 1 et 5."
-  }.get(code_erreur_avis, "L'avis n'a pas pu être enregistré.") %}
-  <p class="alerte alerte-erreur" role="alert">{{ message_erreur_avis }}</p>
-{% endif %}
-{% if erreur_avis_emprunteur %}
-  <p class="alerte alerte-erreur" role="alert">{{ erreur_avis_emprunteur }}</p>
-{% endif %}
+  {% if request.query_params.get("annulation") == "ok" %}
+    <p class="alerte alerte-succes">La réservation a bien été annulée.</p>
+  {% endif %}
+  {% if request.query_params.get("cloture") == "ok" %}
+    <p class="alerte alerte-succes">Le prêt a bien été clôturé.</p>
+  {% endif %}
+  {% if request.query_params.get("erreur") == "409" %}
+    <p class="alerte alerte-erreur">Cette réservation n'est plus active.</p>
+  {% endif %}
+  {% if request.query_params.get("avis_emprunteur") == "ok" %}
+    <p class="alerte alerte-succes">Votre avis sur l'emprunteur a bien été enregistré.</p>
+  {% endif %}
+  {% set code_erreur_avis = request.query_params.get("avis_emprunteur_erreur") %}
+  {% if code_erreur_avis %}
+    {% set message_erreur_avis = {
+      "403": "Vous n'êtes pas autorisé à déposer un avis pour cette réservation.",
+      "404": "Cette réservation n'existe plus.",
+      "409": "Un avis existe déjà ou cette réservation n'est plus terminée.",
+      "422": "La note doit être un nombre entier compris entre 1 et 5."
+    }.get(code_erreur_avis, "L'avis n'a pas pu être enregistré.") %}
+    <p class="alerte alerte-erreur" role="alert">{{ message_erreur_avis }}</p>
+  {% endif %}
+  {% if erreur_avis_emprunteur %}
+    <p class="alerte alerte-erreur" role="alert">{{ erreur_avis_emprunteur }}</p>
+  {% endif %}
 
-<section aria-labelledby="mes-annonces">
-  <h2 id="mes-annonces">Mes annonces</h2>
-  {% if items %}
-    {% for item in items %}
-      <article>
-        <h3><a href="/items/{{ item.id }}">{{ item.titre }}</a></h3>
-        <p>{{ item.tarif_jour }} € / jour</p>
-        <h4>Réservations associées</h4>
-        {% set item_reservations = reservations_by_item[item.id] %}
-        {% if item_reservations %}
-          <ul>
-            {% for reservation in item_reservations %}
-              <li>
-                Du {{ reservation.date_debut }} au {{ reservation.date_fin }}
-                — Statut : {{ reservation.statut }}
-                {% if reservation.statut in ["active", "terminee"] %}
-                  {% set reputation = reputations_par_reservation.get(reservation.id) %}
-                  {% if reputation %}
-                    <section class="reputation" aria-label="Réputation de l'emprunteur">
-                      <h5>Réputation de l'emprunteur</h5>
-                      {% if reputation.nombre %}
-                        <p>
-                          Moyenne : {{ "%.1f"|format(reputation.moyenne) }} / 5
-                          — {{ reputation.nombre }} avis
-                        </p>
+  <section aria-labelledby="mes-annonces">
+    <h2 id="mes-annonces">Mes annonces</h2>
+    {% if items %}
+      {% for item in items %}
+        <article class="carte-annonce">
+          <div class="annonce-entete">
+            <h3><a href="/items/{{ item.id }}">{{ item.titre }}</a></h3>
+            <span class="annonce-tarif">{{ item.tarif_jour }} € / jour</span>
+          </div>
+
+          <h4 class="sous-titre-section">Réservations associées</h4>
+          {% set item_reservations = reservations_by_item[item.id] %}
+          {% if item_reservations %}
+            <ul class="liste-reservations">
+              {% for reservation in item_reservations %}
+                <li class="carte-reservation">
+                  <div class="reservation-entete">
+                    <span class="reservation-periode">Du {{ reservation.date_debut }} au {{ reservation.date_fin }}</span>
+                    <span class="badge-statut badge-{{ reservation.statut }}">Statut : {{ reservation.statut }}</span>
+                  </div>
+
+                  {% if reservation.statut in ["active", "terminee"] %}
+                    {% set reputation = reputations_par_reservation.get(reservation.id) %}
+                    <div class="bloc-avis-wrap">
+                      {% if reputation %}
+                        <section class="reputation-emprunteur" aria-label="Réputation de l'emprunteur">
+                          <div class="ligne-resume">
+                            <h5>Réputation de l'emprunteur</h5>
+                            {% if reputation.nombre %}
+                              {% set nb_etoiles = (reputation.moyenne | float | round(0, 'common')) | int %}
+                              <p class="reputation-score">
+                                <span class="etoiles" aria-hidden="true">{{ "★" * nb_etoiles }}{{ "☆" * (5 - nb_etoiles) }}</span>
+                                <span>Moyenne : {{ "%.1f"|format(reputation.moyenne) }} / 5</span>
+                                <span class="meta-separateur">·</span>
+                                <span class="meta-count">{{ reputation.nombre }} avis</span>
+                              </p>
+                            {% else %}
+                              <p class="meta-vide">Aucun avis.</p>
+                            {% endif %}
+                          </div>
+
+                          {% if reputation.commentaires %}
+                            <details class="commentaires-details">
+                              <summary>Commentaires reçus ({{ reputation.commentaires|length }})</summary>
+                              <ul class="liste-commentaires">
+                                {% for commentaire in reputation.commentaires %}
+                                  <li class="commentaire-item">
+                                    <div class="commentaire-entete">
+                                      <span>
+                                        <span class="etoiles" aria-hidden="true">{{ "★" * commentaire.note }}{{ "☆" * (5 - commentaire.note) }}</span>
+                                        <strong>{{ commentaire.note }} / 5</strong>
+                                      </span>
+                                      <time class="meta-date" datetime="{{ commentaire.created_at }}">{{ format_date_fr(commentaire.created_at) }}</time>
+                                    </div>
+                                    <p class="commentaire-texte">{{ commentaire.commentaire }}</p>
+                                  </li>
+                                {% endfor %}
+                              </ul>
+                            </details>
+                          {% endif %}
+                        </section>
                       {% else %}
-                        <p>Aucun avis.</p>
+                        <div class="reputation-emprunteur">
+                          <div class="ligne-resume">
+                            <h5>Réputation de l'emprunteur</h5>
+                            <p class="meta-vide">Aucun avis.</p>
+                          </div>
+                        </div>
                       {% endif %}
-                      {% if reputation.commentaires %}
-                        <h6>Commentaires reçus</h6>
-                        <ul>
-                          {% for commentaire in reputation.commentaires %}
-                            <li>
-                              <strong>{{ commentaire.note }} / 5</strong>
-                              — {{ commentaire.commentaire }}
-                              <time datetime="{{ commentaire.created_at }}">
-                                ({{ commentaire.created_at }})
-                              </time>
-                            </li>
-                          {% endfor %}
-                        </ul>
+
+                      {% if reservation.statut == "terminee" %}
+                        {% set avis_depose = avis_emprunteur_par_reservation.get(reservation.id) %}
+                        {% if avis_depose %}
+                          <div class="avis-publie">
+                            <div class="ligne-resume">
+                              <h5>Votre avis sur cet emprunteur</h5>
+                              <time class="meta-date" datetime="{{ avis_depose.created_at }}">Déposé le {{ format_date_fr(avis_depose.created_at) }}</time>
+                            </div>
+                            <p class="avis-note">
+                              <span class="etoiles" aria-hidden="true">{{ "★" * avis_depose.note }}{{ "☆" * (5 - avis_depose.note) }}</span>
+                              <strong>Note : {{ avis_depose.note }} / 5</strong>
+                            </p>
+                            {% if avis_depose.commentaire %}
+                              <p class="avis-commentaire">{{ avis_depose.commentaire }}</p>
+                            {% endif %}
+                          </div>
+                        {% else %}
+                          <form
+                            method="post"
+                            action="/reservations/{{ reservation.id }}/avis-emprunteur"
+                            class="form-avis"
+                            data-avis-emprunteur
+                          >
+                            <input type="hidden" name="item_id" value="{{ item.id }}">
+                            <h5 class="form-avis-titre">Évaluer cet emprunteur</h5>
+                            <label for="note-emprunteur-{{ reservation.id }}">Votre note (1 à 5)</label>
+                            <select id="note-emprunteur-{{ reservation.id }}" name="note" required>
+                              <option value="">Choisir une note</option>
+                              {% for note in range(1, 6) %}
+                                <option value="{{ note }}">{{ note }} / 5</option>
+                              {% endfor %}
+                            </select>
+                            <label for="commentaire-emprunteur-{{ reservation.id }}">Commentaire (facultatif)</label>
+                            <textarea
+                              id="commentaire-emprunteur-{{ reservation.id }}"
+                              name="commentaire"
+                              rows="3"
+                            ></textarea>
+                            <div>
+                              <button type="submit">Déposer mon avis</button>
+                            </div>
+                          </form>
+                        {% endif %}
                       {% endif %}
-                    </section>
-                  {% else %}
-                    <p>Aucun avis.</p>
-                  {% endif %}
-                {% endif %}
-                {% if reservation.statut == "terminee" %}
-                  {% set avis_depose = avis_emprunteur_par_reservation.get(reservation.id) %}
-                  {% if avis_depose %}
-                    <div class="avis-publie">
-                      <h5>Votre avis sur cet emprunteur</h5>
-                      <p>Note : {{ avis_depose.note }} / 5</p>
-                      {% if avis_depose.commentaire %}
-                        <p>{{ avis_depose.commentaire }}</p>
-                      {% endif %}
-                      <time datetime="{{ avis_depose.created_at }}">
-                        Déposé le {{ avis_depose.created_at }}
-                      </time>
                     </div>
-                  {% else %}
-                    <form
-                      method="post"
-                      action="/reservations/{{ reservation.id }}/avis-emprunteur"
-                      class="form-avis"
-                      data-avis-emprunteur
-                    >
+                  {% endif %}
+
+                  {% if reservation.statut == "active" and reservation.date_debut <= aujourd_hui %}
+                    <form method="post" action="/reservations/{{ reservation.id }}/cloturer" class="form-action">
                       <input type="hidden" name="item_id" value="{{ item.id }}">
-                      <label for="note-emprunteur-{{ reservation.id }}">Votre note (1 à 5)</label>
-                      <select id="note-emprunteur-{{ reservation.id }}" name="note" required>
-                        <option value="">Choisir une note</option>
-                        {% for note in range(1, 6) %}
-                          <option value="{{ note }}">{{ note }} / 5</option>
-                        {% endfor %}
-                      </select>
-                      <label for="commentaire-emprunteur-{{ reservation.id }}">Commentaire (facultatif)</label>
-                      <textarea
-                        id="commentaire-emprunteur-{{ reservation.id }}"
-                        name="commentaire"
-                        rows="3"
-                      ></textarea>
-                      <button type="submit">Déposer mon avis</button>
+                      <input type="hidden" name="retour" value="/mon-espace">
+                      <button type="submit">Clôturer le prêt</button>
                     </form>
                   {% endif %}
-                {% endif %}
-                {% if reservation.statut == "active" and reservation.date_debut <= aujourd_hui %}
-                  <form method="post" action="/reservations/{{ reservation.id }}/cloturer">
-                    <input type="hidden" name="item_id" value="{{ item.id }}">
-                    <input type="hidden" name="retour" value="/mon-espace">
-                    <button type="submit">Clôturer le prêt</button>
-                  </form>
-                {% endif %}
-              </li>
-            {% endfor %}
-          </ul>
-        {% else %}
-          <p>Aucune réservation pour cette annonce.</p>
-        {% endif %}
-      </article>
-    {% endfor %}
-  {% else %}
-    <p>Vous n'avez pas encore publié d'annonce.</p>
-    <a href="/items/new">Créer une annonce</a>
-  {% endif %}
-</section>
-
-<section aria-labelledby="mes-reservations">
-  <h2 id="mes-reservations">Mes réservations</h2>
-  {% if borrower_reservations %}
-    <ul>
-      {% for reservation in borrower_reservations %}
-        <li>
-          <a href="/items/{{ reservation.item_id }}">Annonce #{{ reservation.item_id }}</a>
-          — Du {{ reservation.date_debut }} au {{ reservation.date_fin }}
-          — Statut : {{ reservation.statut }}
-          {% if reservation.statut == "active" %}
-            <form method="post" action="/reservations/{{ reservation.id }}">
-              <input type="hidden" name="item_id" value="{{ reservation.item_id }}">
-              <input type="hidden" name="statut" value="annulee">
-              <input type="hidden" name="retour" value="/mon-espace">
-              <button type="submit">Annuler</button>
-            </form>
-          {% elif reservation.statut == "terminee" %}
-            <a href="/items/{{ reservation.item_id }}">Déposer ou consulter mon avis</a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="meta-vide">Aucune réservation pour cette annonce.</p>
           {% endif %}
-        </li>
+        </article>
       {% endfor %}
-    </ul>
-  {% else %}
-    <p>Vous n'avez aucune réservation en cours ou passée.</p>
-    <a href="/items">Découvrir le catalogue</a>
-  {% endif %}
-</section>
+    {% else %}
+      <p>Vous n'avez pas encore publié d'annonce.</p>
+      <a href="/items/new">Créer une annonce</a>
+    {% endif %}
+  </section>
+
+  <section aria-labelledby="mes-reservations">
+    <h2 id="mes-reservations">Mes réservations</h2>
+    {% if borrower_reservations %}
+      <ul class="liste-reservations">
+        {% for reservation in borrower_reservations %}
+          <li class="carte-reservation">
+            <div class="reservation-entete">
+              <div>
+                <a class="reservation-lien-annonce" href="/items/{{ reservation.item_id }}">Annonce #{{ reservation.item_id }}</a>
+                <span class="meta-separateur">·</span>
+                <span class="reservation-periode">Du {{ reservation.date_debut }} au {{ reservation.date_fin }}</span>
+              </div>
+              <span class="badge-statut badge-{{ reservation.statut }}">Statut : {{ reservation.statut }}</span>
+            </div>
+
+            {% if reservation.statut == "active" %}
+              <form method="post" action="/reservations/{{ reservation.id }}" class="form-action">
+                <input type="hidden" name="item_id" value="{{ reservation.item_id }}">
+                <input type="hidden" name="statut" value="annulee">
+                <input type="hidden" name="retour" value="/mon-espace">
+                <button type="submit" class="btn-secondaire">Annuler</button>
+              </form>
+            {% elif reservation.statut == "terminee" %}
+              <p class="reservation-action-lien">
+                <a href="/items/{{ reservation.item_id }}">Déposer ou consulter mon avis</a>
+              </p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p>Vous n'avez aucune réservation en cours ou passée.</p>
+      <a href="/items">Découvrir le catalogue</a>
+    {% endif %}
+  </section>
+</div>
 {% endblock %}
 
 {% block scripts %}
