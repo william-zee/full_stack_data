@@ -22,6 +22,12 @@ Le flux suivi pour chaque fonctionnalité était le suivant :
 Les fiches, plans, prompts et rapports de relecture gardent une trace des décisions et des
 itérations dans [docs/features/](docs/features/).
 
+### Répartition des outils
+
+- **GitHub Copilot** (modes Ask / Plan / Agent, agents `planificateur` et `relecteur`, skill `fiche-feature`) : cadrage, planification, implémentation incrémentale et relectures des fonctionnalités (`avis`, `recherche-items`, `mon-espace`, `avis-emprunteur`).
+- **Claude** : passe de vérification externe du dépôt en décembre 2026 (section 5) et commit `0792b13` (branche `fix/retours-revue`, auteur/co-auteur `Claude Sonnet 5.5` — corrections issues de la relecture et nettoyage d'imports).
+- **Validation humaine** : cadrage, arbitrages de périmètre, diagnostic et correctif manuel du bug JWT (`31c6bba`), vérification à froid sur clone vierge et validation des PR.
+
 ## 2. Erreurs de génération et corrections en relecture
 
 - **Routeur non enregistré :** un routeur livré dans son propre fichier n'était pas accessible,
@@ -59,8 +65,8 @@ itérations dans [docs/features/](docs/features/).
   `backend/tests/conftest.py` et la copie des tests dans `frontend/Dockerfile` ont été ajoutées.
 
 Les rapports détaillés sont disponibles dans les dossiers des fonctionnalités
-[Avis](docs/features/avis/), [recherche](docs/features/recherche-items/) et
-[Mon espace](docs/features/mon-espace/).
+[Avis](docs/features/avis/), [recherche](docs/features/recherche-items/),
+[Mon espace](docs/features/mon-espace/) et [Avis emprunteur](docs/features/avis-emprunteur/).
 
 ## 3. Ce que l'IA accélère — et ce qui demande une validation humaine
 
@@ -110,7 +116,8 @@ existe : le code, les assertions et le parcours effectif doivent être vérifié
 - Compléter les tests d'intégration couvrant un parcours complet entre catalogue, réservation,
   clôture, avis et « Mon espace », en complément des tests backend et frontend unitaires.
 - Ajouter une vérification automatisée en intégration continue du démarrage avec une base vierge,
-  des migrations et des deux suites de tests.
+  des migrations et des deux suites de tests *(non retenu dans ce dépôt ; la preuve locale repose
+  sur la vérification à froid documentée en section 6)*.
 - Définir des valeurs de référence et des objectifs mesurables pour évaluer l'usage des
   fonctionnalités livrées, comme proposé dans leurs fiches.
 - Prioriser les évolutions après retour des utilisateurs ; pour les avis, la modération et le
@@ -125,3 +132,33 @@ propre objet et la clôture d'un prêt futur (donc de faux avis possibles).
 - Pourquoi je ne l'avais pas vu : mes revues et tests manuels précédents validaient surtout le parcours nominal (publication d'annonce, réservation valide par un autre utilisateur, clôture et avis) et la structure du code, sans tester les caractères spéciaux SQL (`%`, `_`), les cas limites métier (auto-réservation, clôture avant la date de début du prêt) ni la cohérence de la version PostgreSQL dans `docker-compose.yml`.
 - Ce que j'ai vérifié moi-même après correction : j'ai relu l'intégralité du diff de la branche `fix/retours-revue`, exécuté les 86 tests backend et 34 tests frontend sous Docker, puis testé manuellement sur `localhost:8080` la recherche avec `%`, le refus d'auto-réservation et le cycle complet d'un prêt démarrant le jour même jusqu'au dépôt de l'avis.
 - Ce que je ferais autrement : intégrer systématiquement une grille de cas limites dès la rédaction des fiches et des revues (saisies invalides, jokers SQL en recherche, actions interdites sur ses propres ressources, cohérence temporelle des états) et contrôler les versions d'images dans `docker-compose.yml` dès le démarrage du projet.
+
+## 6. Retour sur `avis-emprunteur` et validation à froid (décembre 2026)
+
+### Diagnostic manuel : `ImmatureSignatureError` sur JWT (`31c6bba`)
+
+- **Symptôme :** échec intermittent en suite complète backend (`126 passed, 1 error` : `401` au lieu de `201` sur des tests qui passaient isolément — `test_delete_item_matrix`, `test_ac_02_1_emprunteur_depose_avis_apres_cloture`, `test_ac_03_1_liste_reservations_mine_retourne_celles_de_l_emprunteur`).
+- **Diagnostic (manuel, sans déléguer à Copilot) :** une instrumentation en lecture seule (`PyJWT 2.15.1`) a révélé `ImmatureSignatureError: The token is not yet valid (iat)` avec `now=1797694539.577067` et `iat=1797694540`. Un test d'isolation a confirmé que `PyJWT` tronque `iat` vers le bas, prouvant un micro-saut arrière d'horloge (~0,42 s) sous Docker Desktop / WSL2 entre la création et la vérification du jeton.
+- **Correction :** ajout de `JWT_LEEWAY_SECONDS = 5` (`leeway=JWT_LEEWAY_SECONDS`) dans `backend/app/core/security.py` (`31c6bba`), vérifié par deux exécutions complètes consécutives (`127 passed, 3 warnings`).
+- **Point mineur assumé :** la constante est placée près des constantes PBKDF2 plutôt que sous `JWT_ALGORITHM`.
+
+### Régression CSS détectée sur clone vierge (PR #8 → PR #9)
+
+- **Symptôme :** lors du test sur clone vierge après le merge des PR #7 et #8 (`049fd09`), la page `/items` s'affichait en HTML brut sans style alors que `frontend/app/static/style.css` répondait bien en `200 OK` (`text/css; charset=utf-8`).
+- **Cause :** dans le commit `336e1ca` (PR #8), `frontend/app/static/style.css` commençait directement par le bloc V2 (`/* --- Mon espace (V2 : avis emprunteur & cartes réservations) --- */`), écrasant les règles de base (`:root`, `body`, `main`, barre de navigation, formulaires).
+- **Correction :** restauration du `style.css` d'origine (depuis `92725c4`) au-dessus du bloc V2 sur `fix/restore-base-css` (`7e9cde9`), mergée via la PR #9 (`488bc09`).
+- **Leçon :** une suite de 45 tests frontend verts ne détecte pas un écrasement CSS ; seul le contrôle visuel après démarrage à froid l'a mis au jour.
+
+### Transparence sur les traces de prompts
+
+Certains prompts initiaux n'ont pas été conservés pendant les sessions (cadrage et étape 1 d'`avis-emprunteur`) et `docs/features/avis/prompts.md` a été rédigé comme une synthèse a posteriori plutôt qu'un journal verbatim. Plutôt que de fabriquer de faux prompts, ces limites sont explicitement indiquées dans chaque fichier.
+
+### Validation à froid avant rendu (19 décembre 2026)
+
+Sur un clone vierge temporaire (`cp .env.example .env`, base PostgreSQL neuve, `docker compose up -d --build`), puis nettoyé après validation et retour sur `main` (`488bc09`) :
+
+- `docker compose exec backend alembic current` → `a41c7d9e2b63 (head)`.
+- `docker compose run --rm backend pytest` → **127 passed, 3 warnings** en 23,77 s (`41` tests `avis-emprunteur` + `86` V1).
+- `python -m unittest discover -s tests` (dans `frontend/`) → **45 tests OK** en 0,389 s (`11` nouveaux + `34` V1).
+- `backend/Dockerfile` ne copie pas `alembic/` ni `tests/` : le lancement des migrations et de `pytest` dépend du volume `./backend:/code` de `docker-compose.yml`.
+- Contrôle visuel effectué sur `/items` (ce qui a détecté puis validé la correction CSS) ; le parcours interactif complet sur `/mon-espace` (clôture, dépôt d'un avis emprunteur, rechargement) reste à confirmer manuellement si non exécuté.
