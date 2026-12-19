@@ -27,7 +27,7 @@
   - `backend/tests/conftest.py` (+1 import `AvisEmprunteur`)
   - `backend/tests/test_avis_emprunteur.py` (nouveau)
 - **Prompt envoyé (mode `Agent`) :**
-  > [À coller depuis l'historique Copilot VS Code — non présent dans le fil de revue]
+  > Prompt exact non conservé lors de la session initiale (non reconstitué a posteriori).
 - **Vérification post-étape :**
   - `alembic downgrade -1` (`a41c7d9e2b63 -> 63b548f6afaa`) puis `alembic upgrade head` (`a41c7d9e2b63 (head)`).
   - `pytest -rs tests/test_avis_emprunteur.py` : **4 passed, 1 skipped, 3 warnings** (le `skipped` ligne 74 concernait la normalisation du commentaire blanc, différée à l'Étape 2).
