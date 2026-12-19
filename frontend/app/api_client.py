@@ -162,6 +162,27 @@ class ApiClient:
             token=token,
         )
 
+    def create_avis_emprunteur(
+        self,
+        reservation_id: int,
+        note: int | str | None,
+        commentaire: str,
+        token: str | None = None,
+    ) -> dict[str, Any]:
+        return self._send(
+            "POST",
+            f"/reservations/{reservation_id}/avis-emprunteur",
+            token=token,
+            json={"note": note, "commentaire": commentaire.strip() or None},
+        )
+
+    def get_avis_emprunteurs(self, token: str) -> dict[str, Any]:
+        return self._send(
+            "GET",
+            "/mon-espace/avis-emprunteurs",
+            token=token,
+        )
+
     def get_item_reputation(self, item_id: int) -> dict[str, Any]:
         return self._send("GET", f"/items/{item_id}/reputation")
 

@@ -1,4 +1,5 @@
 import base64
+import html
 import json
 import os
 import unittest
@@ -51,6 +52,14 @@ class MonEspaceFlowTests(unittest.TestCase):
             ),
             patch.object(api_client, "cancel_reservation"),
             patch.object(api_client, "close_reservation"),
+            patch.object(
+                api_client,
+                "get_avis_emprunteurs",
+                return_value={
+                    "avis_par_reservation": {},
+                    "reputations_par_emprunteur": {},
+                },
+            ),
         ]
         self.mocks = [item.start() for item in self.patches]
         (
@@ -59,6 +68,7 @@ class MonEspaceFlowTests(unittest.TestCase):
             self.list_reservations,
             self.cancel_reservation,
             self.close_reservation,
+            self.get_avis_emprunteurs,
         ) = self.mocks
 
     def tearDown(self) -> None:
@@ -77,6 +87,7 @@ class MonEspaceFlowTests(unittest.TestCase):
         self.get_current_user.assert_not_called()
         self.list_items.assert_not_called()
         self.list_reservations.assert_not_called()
+        self.get_avis_emprunteurs.assert_not_called()
 
     def test_ac_01_1_mon_espace_affiche_les_deux_sections(self) -> None:
         self.client.cookies.set("access_token", display_token(10))
@@ -101,6 +112,114 @@ class MonEspaceFlowTests(unittest.TestCase):
             skip=0,
             limit=100,
         )
+        self.get_avis_emprunteurs.assert_called_once_with(token=display_token(10))
+
+    def test_ac_02_1_affiche_reputation_et_commentaires_sans_donnee_privee(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.reservation["statut"] = "active"
+        self.get_avis_emprunteurs.return_value = {
+            "avis_par_reservation": {},
+            "reputations_par_emprunteur": {
+                "20": {
+                    "moyenne": 4.3,
+                    "nombre": 2,
+                    "commentaires": [
+                        {
+                            "note": 5,
+                            "commentaire": "<script>alert(1)</script>",
+                            "created_at": "2026-11-03T10:00:00Z",
+                        }
+                    ],
+                }
+            },
+        }
+
+        response = self.client.get("/mon-espace")
+
+        self.assertIn("Moyenne : 4.3 / 5", response.text)
+        self.assertIn("2 avis", response.text)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", response.text)
+        self.assertNotIn("<script>alert(1)</script>", response.text)
+        self.assertNotIn("auteur_id", response.text)
+        self.assertNotIn("preteur_id", response.text)
+
+    def test_ac_02_2_dictionnaires_vides_affichent_aucun_avis(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+
+        response = self.client.get("/mon-espace")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Aucun avis.", response.text)
+
+    def test_ac_01_1_reservation_terminee_sans_avis_affiche_formulaire(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.reservation["statut"] = "terminee"
+
+        response = self.client.get("/mon-espace")
+
+        self.assertIn(
+            'action="/reservations/23/avis-emprunteur"',
+            response.text,
+        )
+        self.assertIn('name="note" required', response.text)
+        self.assertIn('name="commentaire"', response.text)
+        self.assertIn("data-avis-emprunteur", response.text)
+
+    def test_ac_01_5_avis_depose_est_affiche_sans_action_de_modification(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.reservation["statut"] = "terminee"
+        self.get_avis_emprunteurs.return_value = {
+            "avis_par_reservation": {
+                "23": {
+                    "note": 4,
+                    "commentaire": "Bon emprunteur",
+                    "created_at": "2026-11-03T10:00:00Z",
+                }
+            },
+            "reputations_par_emprunteur": {},
+        }
+
+        response = self.client.get("/mon-espace")
+
+        self.assertIn("Votre avis sur cet emprunteur", response.text)
+        self.assertIn("Bon emprunteur", response.text)
+        self.assertNotIn('action="/reservations/23/avis-emprunteur"', response.text)
+        self.assertNotIn("Modifier", response.text)
+        self.assertNotIn("Supprimer", response.text)
+
+    def test_ac_02_4_reservation_active_ne_propose_aucun_depot_avis_emprunteur(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.reservation["statut"] = "active"
+
+        response = self.client.get("/mon-espace")
+
+        self.assertNotIn(
+            'action="/reservations/23/avis-emprunteur"',
+            response.text,
+        )
+
+    def test_ac_02_4_reservation_annulee_ne_propose_pas_depot_avis_emprunteur(
+        self,
+    ) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.reservation["statut"] = "annulee"
+
+        response = self.client.get("/mon-espace")
+
+        self.assertNotIn(
+            'action="/reservations/23/avis-emprunteur"',
+            response.text,
+        )
+
+    def test_mon_espace_session_expiree_affiche_message_de_reconnexion(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        self.get_avis_emprunteurs.side_effect = ApiError(401, "Session invalide")
+
+        response = self.client.get("/mon-espace", follow_redirects=False)
+
+        self.assertEqual(response.status_code, 303)
+        self.assertIn("erreur=session_expiree", response.headers["location"])
+        self.assertIn("access_token", response.headers.get("set-cookie", ""))
 
     def test_ac_01_3_section_annonces_vide_affiche_message_et_lien_creation(self) -> None:
         self.client.cookies.set("access_token", display_token(10))
@@ -248,6 +367,97 @@ class MonEspaceFlowTests(unittest.TestCase):
         )
 
         self.assertEqual(response.headers["location"], "/items/7?cloture=ok")
+
+    def test_ac_01_1_depose_avis_emprunteur_convertit_note_et_normalise_commentaire(
+        self,
+    ) -> None:
+        token = display_token(10)
+        self.client.cookies.set("access_token", token)
+        with patch.object(api_client, "create_avis_emprunteur") as create_avis:
+            response = self.client.post(
+                "/reservations/23/avis-emprunteur",
+                data={
+                    "item_id": "7",
+                    "note": "4",
+                    "commentaire": "   ",
+                },
+                follow_redirects=False,
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertEqual(
+            response.headers["location"],
+            "/mon-espace?avis_emprunteur=ok",
+        )
+        create_avis.assert_called_once_with(
+            23,
+            note=4,
+            commentaire="   ",
+            token=token,
+        )
+
+    def test_ac_01_6_note_non_entiere_est_transmise_comme_invalide(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        with patch.object(
+            api_client,
+            "create_avis_emprunteur",
+            side_effect=ApiError(422, "note invalide"),
+        ) as create_avis:
+            response = self.client.post(
+                "/reservations/23/avis-emprunteur",
+                data={"item_id": "7", "note": "4.5"},
+                follow_redirects=False,
+            )
+
+        self.assertEqual(response.status_code, 303)
+        self.assertIn("avis_emprunteur_erreur=422", response.headers["location"])
+        create_avis.assert_called_once_with(
+            23,
+            note="4.5",
+            commentaire="",
+            token=display_token(10),
+        )
+
+    def test_erreurs_depot_avis_emprunteur_sont_affichees_clairement(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        cases = {
+            403: "Vous n'êtes pas autorisé",
+            404: "Cette réservation n'existe plus",
+            409: "Un avis existe déjà",
+            422: "La note doit être un nombre entier",
+        }
+        for status_code, message in cases.items():
+            with self.subTest(status_code=status_code):
+                with patch.object(
+                    api_client,
+                    "create_avis_emprunteur",
+                    side_effect=ApiError(status_code, "Erreur API"),
+                ):
+                    response = self.client.post(
+                        "/reservations/23/avis-emprunteur",
+                        data={"item_id": "7", "note": "4"},
+                        follow_redirects=True,
+                    )
+
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(message, html.unescape(response.text))
+
+    def test_depot_avis_emprunteur_401_efface_session_et_message_reconnexion(self) -> None:
+        self.client.cookies.set("access_token", display_token(10))
+        with patch.object(
+            api_client,
+            "create_avis_emprunteur",
+            side_effect=ApiError(401, "Session invalide"),
+        ):
+            response = self.client.post(
+                "/reservations/23/avis-emprunteur",
+                data={"item_id": "7", "note": "4"},
+                follow_redirects=True,
+            )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("Votre session a expiré", response.text)
+        self.assertIn("access_token", response.history[0].headers.get("set-cookie", ""))
 
     def test_mon_espace_charge_les_pages_suivantes(self) -> None:
         self.client.cookies.set("access_token", display_token(10))

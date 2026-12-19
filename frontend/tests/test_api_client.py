@@ -53,6 +53,19 @@ class ApiClientContractTests(TestCase):
                 token="jwt",
             )
             api_client.get_avis(23, token="jwt")
+            api_client.create_avis_emprunteur(
+                23,
+                note=5,
+                commentaire="  Bon emprunteur  ",
+                token="jwt",
+            )
+            api_client.create_avis_emprunteur(
+                24,
+                note=3,
+                commentaire="   ",
+                token="jwt",
+            )
+            api_client.get_avis_emprunteurs(token="jwt")
             api_client.get_item_reputation(7)
 
         self.assertEqual(
@@ -121,6 +134,23 @@ class ApiClientContractTests(TestCase):
                 call(
                     "GET",
                     "/reservations/23/avis",
+                    headers={"Authorization": "Bearer jwt"},
+                ),
+                call(
+                    "POST",
+                    "/reservations/23/avis-emprunteur",
+                    headers={"Authorization": "Bearer jwt"},
+                    json={"note": 5, "commentaire": "Bon emprunteur"},
+                ),
+                call(
+                    "POST",
+                    "/reservations/24/avis-emprunteur",
+                    headers={"Authorization": "Bearer jwt"},
+                    json={"note": 3, "commentaire": None},
+                ),
+                call(
+                    "GET",
+                    "/mon-espace/avis-emprunteurs",
                     headers={"Authorization": "Bearer jwt"},
                 ),
                 call("GET", "/items/7/reputation", headers={}),
