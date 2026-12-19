@@ -4,6 +4,7 @@
 - **Outil :** GitHub Copilot (modes Ask / Plan / Agent selon l'étape)
 - **Workflow :** Session 6 (`fiche.md` → `plan.md` → implémentation étape par étape avec commits isolés → `review.md` → `prompts.md`)
 - **Remarque :** `prompts.md` n'ayant pas été ajouté dans le commit `2ad6e50`, il est consolidé en fin de parcours dans le commit de documentation final. La modification préexistante sur `RETROSPECTIVE.md` (ligne 121) a été maintenue hors de tous les commits.
+- **Statut des traces :** prompts exacts conservés pour les étapes 2, 3 et 4 (et prompt de l'étape 5) ; prompts de cadrage et d'étape 1 explicitement **non conservés** (non reconstitués) ; diagnostic `31c6bba` réalisé manuellement.
 
 ---
 
@@ -147,8 +148,8 @@
 
 ## Étape 5 — Revue finale (`review.md`)
 
-- **Statut :** à exécuter / à commiter avec `prompts.md`.
-- **Prompt prévu (mode `Agent`) :**
+- **Statut :** exécutée — revue consignée dans `review.md` (PR #7 mergée), puis alignée sur le format du relecteur et complétée après le test à froid et la PR #9.
+- **Prompt transmis (mode `Agent`) :**
   > Rédige `docs/features/avis-emprunteur/review.md` en t'appuyant uniquement sur `git diff main...HEAD`, `git log --oneline main..HEAD`, `docs/features/avis-emprunteur/fiche.md` et `docs/features/avis-emprunteur/plan.md`.
   >
   > Contraintes :

@@ -2,7 +2,7 @@
 
 ## Résumé des commits
 
-La série examinée va de `2ad6e50` à `31c6bba` :
+La série initiale examinée (PR #7, `feature/avis-emprunteur`) va de `2ad6e50` à `31c6bba` :
 
 - `2ad6e50` — `docs(avis-emprunteur): ajouter fiche, plan et prompts` : cadrage et plan de la fonctionnalité.
 - `370d453` — `feat(avis-emprunteur): modele AvisEmprunteur et migration alembic` : modèle dédié et persistance.
@@ -11,49 +11,37 @@ La série examinée va de `2ad6e50` à `31c6bba` :
 - `6badb12` — `feat(avis-emprunteur): integration frontend mon-espace et tests` : parcours dans « Mon espace » et tests frontend.
 - `31c6bba` — `fix(auth): tolerer 5s de decalage d'horloge (leeway) sur le decodage JWT` : tolérance de décalage d'horloge pour le décodage JWT.
 
+Suivi post-merge : PR #8 (`049fd09`, polish visuel `mon-espace` / dates en français) puis PR #9 (`488bc09`, restauration du CSS de base écrasé dans `style.css`).
+
 ## Périmètre vérifié
 
-`git diff --stat main...HEAD` : **24 fichiers modifiés, 2 199 insertions et 18 suppressions**. Le changement ajoute le modèle, la migration, les couches API et métier, l'intégration frontend, les tests ainsi que la fiche et le plan.
+- **Diff PR #7 (`main...HEAD` lors de la revue initiale) :** 24 fichiers modifiés, 2 199 insertions et 18 suppressions (modèle, migration, couches API et métier, intégration frontend, tests, fiche et plan).
+- **Suites de tests confirmées sur clone vierge (19 décembre 2026, avant la PR #9 qui ne modifie que `style.css`) :**
+  - **Backend :** `127 passed, 3 warnings` en 23,77 s (`41` nouveaux tests dans `tests/test_avis_emprunteur.py` + `86` tests V1 inchangés). *(Également validé sur 2 exécutions consécutives après `31c6bba`.)*
+  - **Frontend :** `45 tests OK` en 0,389 s (`11` nouveaux + `34` tests V1).
+  - **Migration à froid :** `docker compose exec backend alembic current` → `a41c7d9e2b63 (head)`.
 
-Les résultats de tests fournis pour cette revue sont :
+## Défauts relevés
 
-- **Backend : 127 passed, 3 warnings**, sur **2 exécutions consécutives** : 41 nouveaux tests dans `tests/test_avis_emprunteur.py` et 86 tests V1 inchangés.
-- **Frontend : 45 tests OK** : 34 tests V1 et 11 nouveaux tests.
+- **Bloquant visuel (résolu post-merge, PR #8 → PR #9) :** le commit `336e1ca` (PR #8) avait écrasé les styles de base (`:root`, `body`, `main`, navbar) dans `frontend/app/static/style.css`, rendant `/items` sans CSS lors du test sur clone vierge. Corrigé dans `7e9cde9` / PR #9 (`488bc09`).
+- **Bloquant intermittent (résolu avant merge, `31c6bba`) :** `401` intermittent (`ImmatureSignatureError` sur `iat`, ~0,42 s de recul d'horloge WSL2/Docker). Corrigé par `JWT_LEEWAY_SECONDS = 5` dans `backend/app/core/security.py`.
+- **Mineur (ouvert, non bloquant) :** `frontend/app/static/mon-espace.js` désactive bien le bouton submit (`aria-busy="true"`), mais ne possède pas de garde `dataset.submitting` ni de réinitialisation sur `pageshow`.
+- **Mineur (ouvert, non bloquant) :** `JWT_LEEWAY_SECONDS` est placé près des constantes PBKDF2 dans `backend/app/core/security.py`.
+- **Mineur documentaire (clarifié) :** le message de `2ad6e50` mentionnait `prompts.md` alors que le fichier a été consolidé ultérieurement ; les prompts initiaux de cadrage et d'étape 1 y sont explicitement signalés comme non conservés.
+- **Recette manuelle navigateur (partielle) :** la page `/items` a été vérifiée visuellement lors du test à froid (détection puis correction de la régression CSS). Le parcours interactif complet dans le navigateur sur `/mon-espace` (clôture, dépôt d'un avis emprunteur, rechargement `Ctrl+F5` et contrôle console `F12`) reste à confirmer manuellement.
 
-## Conformité aux critères d'acceptation
+## Points vérifiés conformes
 
-- **AC-01.1 — Dépôt après clôture : conforme.** La création est réservée à une réservation terminée, avec une note entière de 1 à 5. Le commentaire blanc est normalisé en absence et l'unicité par réservation empêche un second avis.
-- **AC-01.2 — Visiteur non connecté : conforme.** Le dépôt est derrière l'authentification JWT.
-- **AC-01.3 — Propriété : conforme.** Le service vérifie que l'utilisateur courant possède l'objet associé à la réservation.
-- **AC-01.4 — État et existence : conforme.** Une réservation absente est refusée ; seuls les prêts terminés sont éligibles.
-- **AC-01.5 — Doublon : conforme.** Le service refuse un avis existant et la base impose l'unicité par réservation.
-- **AC-01.6 — Validation de la note : conforme.** Le schéma exige un entier strict dans l'intervalle 1..5, complété par la contrainte SQL.
-- **AC-02.1 — Réputation consultable : conforme.** « Mon espace » présente la moyenne arrondie à une décimale, le nombre d'avis et les commentaires dans l'ordre antéchronologique, sans pagination.
-- **AC-02.2 — Absence d'avis : conforme.** Une réputation sans avis n'affiche pas de moyenne et indique explicitement « Aucun avis ».
-- **AC-02.3 — Accès à la réputation : conforme.** Les emprunteurs sont déterminés à partir des réservations liées aux annonces du prêteur authentifié ; aucun identifiant d'emprunteur libre n'est fourni par le client.
-- **AC-02.4 — Réservations non terminées : conforme.** Le formulaire de dépôt n'est rendu que pour une réservation terminée sans avis existant.
-
-## Sécurité
-
-- Les endpoints sont protégés par JWT. Le prêteur courant est obtenu depuis l'identité authentifiée et son lien de propriété avec l'objet est vérifié avant le dépôt.
-- La lecture est limitée aux emprunteurs associés aux réservations des annonces du prêteur courant. Le schéma des commentaires ne renvoie que la note, le commentaire et la date ; il n'expose pas l'identité de leurs auteurs.
-- Le diff frontend n'introduit ni `innerHTML` ni filtre Jinja `|safe` ; les commentaires sont rendus par interpolation de template.
-- Un **401 intermittent** a été diagnostiqué comme un `ImmatureSignatureError` sur `iat`, causé par environ **0,42 s de recul d'horloge WSL2/Docker**. Le correctif séparé du commit `31c6bba` ajoute `JWT_LEEWAY_SECONDS = 5` dans `backend/app/core/security.py`.
-
-## Migration réversible
-
-La migration `a41c7d9e2b63` déclare `63b548f6afaa` comme révision parente. Son `upgrade` crée la table `avis_emprunteur` avec ses contraintes et son index ; son `downgrade` supprime l'index puis la table. Le retour arrière suit donc le lien **`a41c7d9e2b63` → `63b548f6afaa`**, sans toucher à la table V1 `avis`.
-
-## Non-régression V1
-
-La fonctionnalité utilise une entité et une table séparées. Le diff ne modifie pas les fichiers cœur du modèle, du service, du routeur, du schéma ou du repository `avis` V1 ; le lien ajouté à `Reservation` concerne la nouvelle entité. Les résultats rapportés confirment les **86 tests backend V1** et les **34 tests frontend V1** inchangés, tous inclus dans les suites vertes.
-
-## Points mineurs et recette
-
-Les points suivants restent non bloquants :
-
-- `mon-espace.js` ne comporte pas de garde `dataset.submitting` ni de réinitialisation sur `pageshow`.
-- `JWT_LEEWAY_SECONDS` est placé près des constantes PBKDF2 dans `backend/app/core/security.py`.
-- Le placement de `prompts.md` ne peut pas être confirmé comme « ajouté dans le commit final plutôt que dans `2ad6e50` » à partir des seules sources autorisées : le sujet du commit `2ad6e50` annonce « fiche, plan et prompts », tandis que `prompts.md` n'apparaît pas dans le diff `main...HEAD`. Ce point est donc signalé comme une incohérence documentaire à clarifier, et non comme un fait établi.
-
-Le parcours complet dans le navigateur **n'a pas encore été validé manuellement** dans le cadre de cette revue ; la recette manuelle décrite dans le plan reste à effectuer.
+- **AC-01.1 — Dépôt après clôture :** réservé à une réservation terminée, note entière `1..5`, commentaire blanc normalisé en `None`, unicité par réservation.
+- **AC-01.2 — Visiteur non connecté :** dépôt protégé par JWT (`401`).
+- **AC-01.3 — Propriété :** vérification serveur que l'utilisateur courant possède l'objet associé.
+- **AC-01.4 — État et existence :** réservation absente (`404`) et prêts non terminés (`409`) refusés.
+- **AC-01.5 — Doublon :** refus côté service et contrainte d'unicité en base.
+- **AC-01.6 — Validation de la note :** `StrictInt` dans `1..5` + contrainte SQL.
+- **AC-02.1 — Réputation consultable :** moyenne arrondie à 1 décimale, nombre d'avis et commentaires triés en ordre antéchronologique sans pagination.
+- **AC-02.2 — Absence d'avis :** aucune moyenne affichée et mention explicite « Aucun avis ».
+- **AC-02.3 — Accès à la réputation :** emprunteurs déduits côté serveur à partir du JWT du prêteur ; aucun `borrower_id` arbitraire accepté.
+- **AC-02.4 — Réservations non terminées :** formulaire affiché uniquement sur une réservation terminée sans avis existant.
+- **Sécurité :** endpoints protégés par JWT, commentaires anonymisés (`note`, `commentaire`, `created_at` uniquement), aucune occurrence de `innerHTML` ni `|safe` dans le diff frontend.
+- **Migration réversible :** `a41c7d9e2b63` déclare `63b548f6afaa` comme révision parente ; `downgrade` supprime l'index puis la table `avis_emprunteur` sans toucher à `avis`.
+- **Non-régression V1 :** entité et table séparées ; les fichiers cœur d'`avis` V1 sont intacts et les `86` tests backend V1 + `34` tests frontend V1 restent verts.
