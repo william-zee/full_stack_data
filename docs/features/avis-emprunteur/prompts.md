@@ -12,7 +12,7 @@
 - **Commit :** `2ad6e50` — `docs(avis-emprunteur): ajouter fiche, plan et prompts`
 - **Fichiers produits :** `docs/features/avis-emprunteur/fiche.md` (132 lignes), `docs/features/avis-emprunteur/plan.md` (326 lignes)
 - **Prompt(s) envoyé(s) :**
-Prompt exact non conservé lors de la session initiale (non reconstitué a posteriori).
+> Prompt exact non conservé lors de la session initiale (non reconstitué a posteriori).
 
 ---
 
