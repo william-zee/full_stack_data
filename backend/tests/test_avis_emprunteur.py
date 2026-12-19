@@ -4,14 +4,14 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
-from sqlalchemy import event
-from sqlalchemy import select
+from sqlalchemy import event, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.exception import ConflictException, ForbiddenException, NotFoundException
 from app.models.avis import Avis
 from app.models.avis_emprunteur import AvisEmprunteur
+from app.models.item import Item
 from app.models.reservation import Reservation
 from app.repositories.avis_emprunteur import AvisEmprunteurRepository
 from app.repositories.item import ItemRepository
@@ -454,3 +454,294 @@ def test_av1_table_avis_emprunteur_ne_modifie_pas_avis_v1(
     assert db_session.get(AvisEmprunteur, avis_emprunteur.id) is avis_emprunteur
     assert avis_v1.commentaire == "Avis V1"
     assert avis_emprunteur.commentaire == "Avis emprunteur"
+
+
+def test_ac_01_1_preteur_depose_avis_emprunteur_reservation_terminee(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+
+    response = client_alice.post(
+        f"/reservations/{reservation.id}/avis-emprunteur",
+        json={"note": 5, "commentaire": "Emprunteur sérieux"},
+    )
+
+    assert response.status_code == 201
+    avis = response.json()
+    assert avis["reservation_id"] == reservation.id
+    assert avis["note"] == 5
+    assert avis["commentaire"] == "Emprunteur sérieux"
+    assert db_session.get(AvisEmprunteur, avis["id"]) is not None
+
+
+def test_ac_01_1_commentaire_blanc_retourne_aucun_commentaire(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+
+    response = client_alice.post(
+        f"/reservations/{reservation.id}/avis-emprunteur",
+        json={"note": 4, "commentaire": " \t "},
+    )
+
+    assert response.status_code == 201
+    assert response.json()["commentaire"] is None
+
+
+def test_ac_01_2_depot_avis_emprunteur_anonyme_refuse(
+    client: TestClient,
+    reservation_active: dict[str, int],
+) -> None:
+    response = client.post(
+        f"/reservations/{reservation_active['id']}/avis-emprunteur",
+        json={"note": 5},
+    )
+
+    assert response.status_code == 401
+
+
+def test_ac_01_3_depot_avis_emprunteur_par_tiers_refuse(
+    client_bob: TestClient,
+    client_charlie: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+    url = f"/reservations/{reservation.id}/avis-emprunteur"
+
+    assert client_bob.post(url, json={"note": 4}).status_code == 403
+    assert client_charlie.post(url, json={"note": 4}).status_code == 403
+
+
+@pytest.mark.parametrize("statut", ["active", "annulee"])
+def test_ac_01_4_depot_avis_emprunteur_reservation_non_terminee_refuse(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+    statut: str,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = statut
+
+    response = client_alice.post(
+        f"/reservations/{reservation.id}/avis-emprunteur",
+        json={"note": 4},
+    )
+
+    assert response.status_code == 409
+
+
+def test_ac_01_4_depot_avis_emprunteur_reservation_inexistante_refuse(
+    client_alice: TestClient,
+) -> None:
+    response = client_alice.post(
+        "/reservations/999999/avis-emprunteur",
+        json={"note": 4},
+    )
+
+    assert response.status_code == 404
+
+
+def test_ac_01_5_depot_second_avis_emprunteur_refuse(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+    url = f"/reservations/{reservation.id}/avis-emprunteur"
+
+    assert client_alice.post(url, json={"note": 4}).status_code == 201
+    assert client_alice.post(url, json={"note": 5}).status_code == 409
+
+
+def test_ac_01_5_chargement_mon_espace_retourne_avis_deja_depose(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+    db_session.add(
+        AvisEmprunteur(
+            reservation_id=reservation.id,
+            note=5,
+            commentaire="Réservation déjà évaluée",
+        )
+    )
+    db_session.flush()
+
+    response = client_alice.get("/mon-espace/avis-emprunteurs")
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["avis_par_reservation"][str(reservation.id)]["commentaire"] == (
+        "Réservation déjà évaluée"
+    )
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        {},
+        {"note": 3.5},
+        {"note": 0},
+        {"note": 6},
+    ],
+)
+def test_ac_01_6_payload_avis_emprunteur_invalide_refuse(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    payload: dict[str, Any],
+) -> None:
+    response = client_alice.post(
+        f"/reservations/{reservation_active['id']}/avis-emprunteur",
+        json=payload,
+    )
+
+    assert response.status_code == 422
+
+
+def test_ac_02_1_lecture_reputation_emprunteur_retourne_moyenne_nombre_commentaires(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    bob: Any,
+    charlie: Any,
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    older_reservation = _add_completed_reservation(
+        db_session,
+        reservation,
+        bob.id,
+        10,
+    )
+    db_session.add(
+        AvisEmprunteur(
+            reservation_id=older_reservation.id,
+            note=3,
+            commentaire="Bon emprunteur",
+            created_at=datetime(2026, 3, 1, 12, 0, tzinfo=timezone.utc),
+        )
+    )
+
+    other_item = Item(
+        owner_id=charlie.id,
+        titre="Objet de Charlie",
+        tarif_jour=5,
+    )
+    db_session.add(other_item)
+    db_session.flush()
+    other_reservation = Reservation(
+        item_id=other_item.id,
+        borrower_id=bob.id,
+        date_debut=date(2026, 2, 1),
+        date_fin=date(2026, 2, 2),
+        statut="terminee",
+    )
+    db_session.add(other_reservation)
+    db_session.flush()
+    db_session.add(
+        AvisEmprunteur(
+            reservation_id=other_reservation.id,
+            note=5,
+            commentaire="Commentaire d'un autre prêteur",
+            created_at=datetime(2026, 3, 2, 12, 0, tzinfo=timezone.utc),
+        )
+    )
+    db_session.flush()
+
+    response = client_alice.get("/mon-espace/avis-emprunteurs")
+
+    assert response.status_code == 200
+    reputation = response.json()["reputations_par_emprunteur"][str(bob.id)]
+    assert reputation["moyenne"] == 4.0
+    assert reputation["nombre"] == 2
+    assert [comment["commentaire"] for comment in reputation["commentaires"]] == [
+        "Commentaire d'un autre prêteur",
+        "Bon emprunteur",
+    ]
+    assert all(
+        set(comment) == {"note", "commentaire", "created_at"}
+        for comment in reputation["commentaires"]
+    )
+
+
+def test_ac_02_1_lecture_reputation_emprunteur_anonyme_refuse(
+    client: TestClient,
+) -> None:
+    response = client.get("/mon-espace/avis-emprunteurs")
+
+    assert response.status_code == 401
+
+
+def test_ac_02_1_chargement_mon_espace_est_unique(
+    client_alice: TestClient,
+    reservation_active: dict[str, int],
+    bob: Any,
+) -> None:
+    response = client_alice.get("/mon-espace/avis-emprunteurs")
+
+    assert response.status_code == 200
+    assert set(response.json()["reputations_par_emprunteur"]) == {str(bob.id)}
+    assert set(response.json()["avis_par_reservation"]) == set()
+
+
+def test_ac_02_3_lecture_reputation_emprunteur_tiers_refusee(
+    client_charlie: TestClient,
+    reservation_active: dict[str, int],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+    db_session.add(
+        AvisEmprunteur(
+            reservation_id=reservation.id,
+            note=5,
+            commentaire="Reputation privée d'Alice",
+        )
+    )
+    db_session.flush()
+
+    response = client_charlie.get("/mon-espace/avis-emprunteurs")
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "avis_par_reservation": {},
+        "reputations_par_emprunteur": {},
+    }
+
+
+def test_av1_routes_avis_emprunteur_vers_preteur_inchangees(
+    client_bob: TestClient,
+    client_alice: TestClient,
+    reservation_active: dict[str, Any],
+    db_session: Session,
+) -> None:
+    reservation = db_session.get(Reservation, reservation_active["id"])
+    assert reservation is not None
+    reservation.statut = "terminee"
+    url = f"/reservations/{reservation.id}/avis"
+
+    creation = client_bob.post(
+        url,
+        json={"note": 4, "commentaire": "Route V1 inchangée"},
+    )
+    assert creation.status_code == 201
+    assert client_bob.get(url).json()["id"] == creation.json()["id"]
+    assert client_alice.get(url).status_code == 403

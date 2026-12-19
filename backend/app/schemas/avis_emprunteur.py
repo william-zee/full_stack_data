@@ -39,3 +39,8 @@ class ReputationEmprunteurRead(BaseModel):
     moyenne: float | None
     nombre: int
     commentaires: list[CommentaireAvisEmprunteurRead]
+
+
+class AvisEmprunteurOwnerRead(BaseModel):
+    avis_par_reservation: dict[int, AvisEmprunteurRead]
+    reputations_par_emprunteur: dict[int, ReputationEmprunteurRead]
