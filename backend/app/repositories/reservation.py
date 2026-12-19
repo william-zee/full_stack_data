@@ -1,4 +1,5 @@
 from datetime import date
+from typing import List
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 from app.models.item import Item
@@ -29,6 +30,21 @@ class ReservationRepository:
                 )
             )
         return query.order_by(Reservation.id).offset(skip).limit(limit).all()
+
+    def list_active_or_completed_for_item_owner(
+        self,
+        owner_id: int,
+    ) -> List[Reservation]:
+        return (
+            self.db.query(Reservation)
+            .join(Reservation.item)
+            .filter(
+                Item.owner_id == owner_id,
+                Reservation.statut.in_(("active", "terminee")),
+            )
+            .order_by(Reservation.id)
+            .all()
+        )
 
     def check_overlap(self, item_id: int, date_debut: date, date_fin: date) -> bool:
         overlap = self.db.query(Reservation).filter(
