@@ -28,7 +28,7 @@ Suivi post-merge : PR #8 (`049fd09`, polish visuel `mon-espace` / dates en fran�
 - **Mineur (ouvert, non bloquant) :** `frontend/app/static/mon-espace.js` désactive bien le bouton submit (`aria-busy="true"`), mais ne possède pas de garde `dataset.submitting` ni de réinitialisation sur `pageshow`.
 - **Mineur (ouvert, non bloquant) :** `JWT_LEEWAY_SECONDS` est placé près des constantes PBKDF2 dans `backend/app/core/security.py`.
 - **Mineur documentaire (clarifié) :** le message de `2ad6e50` mentionnait `prompts.md` alors que le fichier a été consolidé ultérieurement ; les prompts initiaux de cadrage et d'étape 1 y sont explicitement signalés comme non conservés.
-- **Recette manuelle navigateur (partielle) :** la page `/items` a été vérifiée visuellement lors du test à froid (détection puis correction de la régression CSS). Le parcours interactif complet dans le navigateur sur `/mon-espace` (clôture, dépôt d'un avis emprunteur, rechargement `Ctrl+F5` et contrôle console `F12`) reste à confirmer manuellement.
+- **Recette manuelle navigateur (validée le 19 décembre 2026) :** rendu CSS vérifié sur `/items` et parcours complet exécuté sur `/mon-espace` (clôture, dépôt d'un avis emprunteur, persistance après `Ctrl+F5`, réputation et dates en français, zéro erreur console).
 
 ## Points vérifiés conformes
 
